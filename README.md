@@ -1,0 +1,28 @@
+# World Ape
+
+World Ape is a Next.js App Router site for the World Ape community on World Chain. It includes a wallet connection, World Chain token balances, an external Uniswap swap link, and a LI.FI bridge widget.
+
+## Run locally
+
+```bash
+npm install
+copy .env.example .env.local
+npm run dev
+```
+
+Browser-injected wallets work without an environment variable. To enable WalletConnect QR/mobile connections, create a free WalletConnect project and set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `.env.local` and your deployment environment.
+
+## Important notes
+
+- The World Ape token address, symbol, name, decimals, and World Chain ID were checked against the public World Chain RPC. This does not constitute a contract audit or establish token ownership.
+- Uniswap blocks its swap app from being embedded on third-party domains, so the World Chain swap opens on Uniswap in a new tab.
+- LI.FI determines available bridge routes. APE is included as a custom destination token; if a direct route is unavailable, use WLD as the bridge destination and swap on World Chain.
+- Wallets remain in the user's control. Never enter a seed phrase or private key into this website. Review all token addresses, quotes, fees, approvals, and wallet prompts before signing.
+- The site has no custom backend or database.
+
+## Checks
+
+```bash
+npm run lint
+npm run build
+```
