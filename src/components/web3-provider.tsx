@@ -6,7 +6,6 @@ import {
   RainbowKitProvider,
 } from "@rainbow-me/rainbowkit";
 import {
-  injectedWallet,
   metaMaskWallet,
   phantomWallet,
   walletConnectWallet,
@@ -32,7 +31,6 @@ const connectors = connectorsForWallets(
         ...(walletConnectProjectId
           ? [walletConnectWallet]
           : []),
-        injectedWallet,
       ],
     },
   ],
