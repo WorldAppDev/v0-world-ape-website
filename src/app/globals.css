@@ -1190,11 +1190,10 @@ main {
   }
 
   .button-switch {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 10;
+    position: static;
+    align-self: flex-end;
     min-height: 32px;
+    white-space: nowrap;
   }
 
   .hero {
