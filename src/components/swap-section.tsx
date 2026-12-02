@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { LiveSwapPanel } from "@/components/live-swap-panel";
-import {
-  UNISWAP_APE_SWAP_URL,
-  WORLD_APE,
-} from "@/lib/web3-config";
+import { WORLD_APE } from "@/lib/web3-config";
 
 export function SwapSection() {
   const [copied, setCopied] = useState(false);
@@ -57,15 +54,6 @@ export function SwapSection() {
         {copyError && <p className="inline-error" role="alert">{copyError}</p>}
 
         <LiveSwapPanel />
-
-        <a
-          className="swap-uniswap-fallback"
-          href={UNISWAP_APE_SWAP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Prefer Uniswap? Open the swap there
-        </a>
       </div>
     </section>
   );

@@ -31,7 +31,8 @@ This static hosting does not provide a backend for future scheduled posting.
 
 - The World Ape token address, symbol, name, decimals, and World Chain ID were checked against the public World Chain RPC. This does not constitute a contract audit or establish token ownership.
 - Live routes use the LI.FI SDK and execute through the connected wallet. The current source options are WLD/USDC on World Chain and USDC on Ethereum or Base; routes depend on current liquidity and provider availability.
-- Uniswap remains available as an external fallback because its swap app cannot be embedded on third-party domains.
+- The external Uniswap fallback is shown only for its configured WLD-to-APE route on World Chain; other source selections use the LI.FI swap flow.
+- MetaMask, Phantom, and browser-injected wallet options are shown in the connect dialog. Phantom does not currently list World Chain as a supported network, so it may not be able to switch to World Chain to complete APE swaps.
 - Wallets remain in the user's control. Never enter a seed phrase or private key into this website. Review all token addresses, quotes, fees, approvals, and wallet prompts before signing.
 - The site has no custom backend or database.
 

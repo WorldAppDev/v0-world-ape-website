@@ -19,6 +19,7 @@ import {
   WORLD_APE,
   WORLD_USDC,
   WORLD_WLD,
+  UNISWAP_APE_SWAP_URL,
   worldChain,
 } from "@/lib/web3-config";
 
@@ -446,6 +447,18 @@ export function LiveSwapPanel() {
 
       {error && <p className="live-swap-error" role="alert">{error}</p>}
       {message && <p className="live-swap-message" role="status">{message}</p>}
+
+      {sourceChainId === worldChain.id &&
+        sourceToken.address === WORLD_WLD.address && (
+          <a
+            className="swap-uniswap-fallback"
+            href={UNISWAP_APE_SWAP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Prefer Uniswap? Open the WLD to APE swap on World Chain
+          </a>
+        )}
 
       <p className="live-swap-disclaimer">
         Routes are provided by LI.FI and can change. You may need to approve the
