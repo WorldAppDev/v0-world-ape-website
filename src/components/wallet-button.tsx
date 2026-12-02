@@ -60,7 +60,6 @@ function TokenBalances({
     args: [address],
     chainId: worldChain.id,
     query: {
-      enabled: chainId === worldChain.id,
       refetchOnWindowFocus: true,
     },
   });
@@ -213,6 +212,19 @@ function TokenBalances({
               },
             ]
           : []),
+    ...(chainId !== worldChain.id
+      ? [
+            {
+              symbol: "APE · World Chain",
+              value: balanceLabel(
+                ape.data,
+                WORLD_APE.decimals,
+                ape.isLoading,
+                ape.isError,
+              ),
+            },
+          ]
+      : []),
   ];
 
   return (

@@ -914,12 +914,21 @@ main {
   color: #ff9a9a;
 }
 
+.swap-activity-status.is-not-sent {
+  border-color: rgba(240, 203, 114, 0.2);
+  color: #f0cb72;
+}
+
 .swap-activity-error {
   margin: 0;
   color: #ff9a9a;
   font-size: 10px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.swap-activity-error.is-not-sent {
+  color: #b6c4d6;
 }
 
 .swap-activity-transactions {

@@ -21,6 +21,7 @@ import { formatUnits, parseUnits } from "viem";
 import {
   useAccount,
   useSwitchChain,
+  useWatchAsset,
   useWalletClient,
 } from "wagmi";
 import {
@@ -70,7 +71,7 @@ type SavedQuote = {
   request: SwapRequest;
   createdAt: number;
 };
-type Action = "quote" | "swap" | "switch" | null;
+type Action = "quote" | "swap" | "switch" | "add-asset" | null;
 type ActivityStatus = "awaiting_wallet" | "pending" | "completed" | "failed";
 type ActivityTransaction = {
   type: string;
@@ -171,6 +172,63 @@ function isActivityRecord(value: unknown): value is ActivityRecord {
   );
 }
 
+function getErrorMessages(error: unknown) {
+  const messages: string[] = [];
+  const seen = new Set<object>();
+  let current = error;
+
+  while (
+    current !== null &&
+    typeof current === "object" &&
+    !seen.has(current)
+  ) {
+    seen.add(current);
+    if ("message" in current && typeof current.message === "string") {
+      messages.push(current.message);
+    }
+    current = "cause" in current ? current.cause : undefined;
+  }
+
+  if (typeof error === "string") {
+    messages.push(error);
+  }
+  return messages;
+}
+
+function formatExecutionError(
+  error: unknown,
+  sourceToken: string,
+  sourceChainName: string,
+) {
+  const messages = getErrorMessages(error);
+  const details = messages.join(" ");
+  const feeShortfall = details.match(
+    /Insufficient ([A-Z0-9_-]+) for fees/i,
+  );
+  if (feeShortfall) {
+    return `Not sent: add a little ${feeShortfall[1]} on ${sourceChainName} for network fees, then refresh the quote. No funds were sent.`;
+  }
+
+  const tokenShortfall = details.match(
+    /Your ([A-Z0-9_-]+) balance is too low/i,
+  );
+  if (tokenShortfall) {
+    return `Not sent: the route needs more available ${tokenShortfall[1]} on ${sourceChainName} than your wallet has. Lower the amount or refresh the balance, then retry. No funds were sent.`;
+  }
+
+  if (/(?:BalanceError|balance is too low)/i.test(details)) {
+    const nativeSymbol =
+      supportedChains.find((chain) => chain.name === sourceChainName)
+        ?.nativeCurrency.symbol ?? "network gas";
+    return `Not sent: check your ${sourceToken} balance and a little ${nativeSymbol} on ${sourceChainName} for network fees, then refresh the quote. No funds were sent.`;
+  }
+
+  return (
+    messages[0]?.replace(/\s*LI\.FI SDK version:.*$/i, "").trim() ||
+    "The swap could not continue. Refresh the quote and try again."
+  );
+}
+
 function getActivityTransactions(route: RouteExtended) {
   return route.steps.flatMap((step) =>
     (step.execution?.actions ?? []).flatMap((action) =>
@@ -220,13 +278,25 @@ function getActivityStatus(route: RouteExtended): ActivityStatus {
 }
 
 function getActivityError(route: RouteExtended) {
+  const sourceChain = supportedChains.find(
+    (chain) => chain.id === route.fromChainId,
+  );
+  const sourceChainName = sourceChain?.name ?? `Chain ${route.fromChainId}`;
   for (const step of route.steps) {
     if (step.execution?.error?.message) {
-      return step.execution.error.message;
+      return formatExecutionError(
+        step.execution.error.message,
+        route.fromToken.symbol,
+        sourceChainName,
+      );
     }
     for (const action of step.execution?.actions ?? []) {
       if (action.error?.message) {
-        return action.error.message;
+        return formatExecutionError(
+          action.error.message,
+          route.fromToken.symbol,
+          sourceChainName,
+        );
       }
     }
   }
@@ -324,6 +394,17 @@ function activityStatusLabel(status: ActivityStatus) {
   }
 }
 
+function activityStatusText(record: ActivityRecord) {
+  if (
+    record.status === "failed" &&
+    record.transactions.length === 0 &&
+    record.errorMessage?.startsWith("Not sent:")
+  ) {
+    return "Not sent";
+  }
+  return activityStatusLabel(record.status);
+}
+
 function activityActionLabel(type: string) {
   switch (type) {
     case "SET_ALLOWANCE":
@@ -362,6 +443,7 @@ export function LiveSwapPanel() {
   const { address, chainId } = useAccount();
   const { data: walletClient } = useWalletClient();
   const { switchChainAsync } = useSwitchChain();
+  const { watchAssetAsync } = useWatchAsset();
   const { openConnectModal } = useConnectModal();
   const [sourceChainId, setSourceChainId] = useState<SourceChainId>(480);
   const [sourceTokenAddress, setSourceTokenAddress] = useState<string>(
@@ -370,6 +452,7 @@ export function LiveSwapPanel() {
   const [amount, setAmount] = useState("");
   const [quote, setQuote] = useState<SavedQuote | null>(null);
   const [action, setAction] = useState<Action>(null);
+  const [showAddApeButton, setShowAddApeButton] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [sessionActivity, setSessionActivity] = useState<ActivityRecord[]>([]);
@@ -452,7 +535,18 @@ export function LiveSwapPanel() {
         };
       }
 
-      const records = parsed.filter(isActivityRecord);
+      const records = parsed.filter(isActivityRecord).map((record) => ({
+        ...record,
+        ...(record.errorMessage
+          ? {
+              errorMessage: formatExecutionError(
+                record.errorMessage,
+                record.fromToken,
+                record.fromChainName,
+              ),
+            }
+          : {}),
+      }));
       return {
         records,
         notice:
@@ -591,7 +685,9 @@ export function LiveSwapPanel() {
       const response = await getRoutes(client, request);
       const route = validateRoute(response.routes[0], request);
       setQuote({ route, request, createdAt: Date.now() });
-      setMessage("Review the minimum APE amount before confirming the swap.");
+      setMessage(
+        "Quote ready. Review the minimum APE, route, and fees. Nothing is sent until you confirm in your wallet.",
+      );
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -616,6 +712,51 @@ export function LiveSwapPanel() {
         caught instanceof Error
           ? caught.message
           : `Could not switch to ${sourceChain.name}.`,
+      );
+    } finally {
+      setAction(null);
+    }
+  }
+
+  async function addApeToWallet() {
+    setError("");
+    setMessage("");
+    setAction("add-asset");
+    try {
+      if (chainId !== worldChain.id) {
+        await switchChainAsync({
+          chainId: worldChain.id,
+          addEthereumChainParameter: {
+            chainName: worldChain.name,
+            nativeCurrency: worldChain.nativeCurrency,
+            rpcUrls: [...worldChain.rpcUrls.default.http],
+            blockExplorerUrls: [worldChain.blockExplorers.default.url],
+          },
+        });
+      }
+
+      const added = await watchAssetAsync({
+        type: "ERC20",
+        options: {
+          address: WORLD_APE.address,
+          symbol: WORLD_APE.symbol,
+          decimals: WORLD_APE.decimals,
+        },
+      });
+
+      if (added) {
+        setShowAddApeButton(false);
+        setMessage("World Chain and APE were added to your wallet.");
+      } else {
+        setMessage(
+          "Your wallet did not add APE. The tokens remain at your connected address on World Chain.",
+        );
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? `Could not add APE to your wallet: ${caught.message}`
+          : "Could not add APE to your wallet. Your tokens remain at your connected address on World Chain.",
       );
     } finally {
       setAction(null);
@@ -706,24 +847,27 @@ export function LiveSwapPanel() {
       } else {
         setMessage(getRouteProgressMessage(result));
         if (resultStatus === "completed") {
+          setShowAddApeButton(true);
+          setMessage(
+            "Swap complete. APE was sent to your connected wallet on World Chain.",
+          );
           window.dispatchEvent(new Event("worldape:swap-complete"));
         }
       }
     } catch (caught) {
+      const errorMessage = formatExecutionError(
+        caught,
+        sourceToken.symbol,
+        sourceChain.name,
+      );
       if (activeActivity) {
         saveActivityRecord({
           ...activeActivity,
-          errorMessage:
-            caught instanceof Error
-              ? caught.message
-              : "Execution stopped before a final route status was received.",
+          status: "failed",
+          errorMessage,
         });
       }
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "The swap did not complete. Check your wallet and try again.",
-      );
+      setError(errorMessage);
     } finally {
       setAction(null);
     }
@@ -882,6 +1026,19 @@ export function LiveSwapPanel() {
         {primaryLabel}
       </button>
 
+      {showAddApeButton && address && (
+        <button
+        className="button button-outline"
+        type="button"
+        onClick={() => void addApeToWallet()}
+        disabled={isBusy}
+        >
+        {action === "add-asset"
+          ? "Adding APE to wallet..."
+          : "Add APE to wallet"}
+        </button>
+      )}
+
       {quote && !isBusy && (
         <button
           className="live-swap-refresh"
@@ -934,13 +1091,17 @@ export function LiveSwapPanel() {
                     </span>
                   </div>
                   <span
-                    className={`swap-activity-status is-${record.status}`}
+                    className={`swap-activity-status is-${record.status}${activityStatusText(record) === "Not sent" ? " is-not-sent" : ""}`}
                   >
-                    {activityStatusLabel(record.status)}
+                    {activityStatusText(record)}
                   </span>
                 </div>
                 {record.errorMessage && (
-                  <p className="swap-activity-error">{record.errorMessage}</p>
+                  <p
+                    className={`swap-activity-error${activityStatusText(record) === "Not sent" ? " is-not-sent" : ""}`}
+                  >
+                    {record.errorMessage}
+                  </p>
                 )}
                 {record.transactions.length > 0 && (
                   <ul className="swap-activity-transactions">
