@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import {
   createClient,
   executeRoute,
   getRoutes,
   type Route,
+  type RouteExtended,
 } from "@lifi/sdk";
 import { EthereumProvider } from "@lifi/sdk-provider-ethereum";
 import { formatUnits, parseUnits } from "viem";
@@ -16,24 +24,17 @@ import {
   useWalletClient,
 } from "wagmi";
 import {
+  BASE_USDC,
+  ETHEREUM_USDC,
+  supportedChains,
   WORLD_APE,
   WORLD_USDC,
   WORLD_WLD,
-  UNISWAP_APE_SWAP_URL,
   worldChain,
 } from "@/lib/web3-config";
 
-const ETHEREUM_USDC = {
-  address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-  decimals: 6,
-  symbol: "USDC",
-} as const;
-
-const BASE_USDC = {
-  address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-  decimals: 6,
-  symbol: "USDC",
-} as const;
+const ACTIVITY_STORAGE_PREFIX = "worldape:swap-activity:";
+const ACTIVITY_STORAGE_UNAVAILABLE = "__worldape_storage_unavailable__";
 
 const sourceChains = {
   480: {
@@ -70,6 +71,25 @@ type SavedQuote = {
   createdAt: number;
 };
 type Action = "quote" | "swap" | "switch" | null;
+type ActivityStatus = "awaiting_wallet" | "pending" | "completed" | "failed";
+type ActivityTransaction = {
+  type: string;
+  status: string;
+  chainId: number;
+  txHash: string;
+};
+type ActivityRecord = {
+  id: string;
+  walletAddress: string;
+  createdAt: number;
+  fromAmount: string;
+  fromToken: string;
+  fromChainName: string;
+  minimumReceived: string;
+  status: ActivityStatus;
+  transactions: ActivityTransaction[];
+  errorMessage?: string;
+};
 
 function isSourceChainId(chainId: number): chainId is SourceChainId {
   return Object.prototype.hasOwnProperty.call(sourceChains, chainId);
@@ -114,6 +134,230 @@ function formatTokenAmount(amount: string, decimals: number) {
   return trimmedFraction ? `${whole}.${trimmedFraction}` : whole;
 }
 
+function isActivityRecord(value: unknown): value is ActivityRecord {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === "string" &&
+    typeof record.walletAddress === "string" &&
+    typeof record.createdAt === "number" &&
+    typeof record.fromAmount === "string" &&
+    typeof record.fromToken === "string" &&
+    typeof record.fromChainName === "string" &&
+    typeof record.minimumReceived === "string" &&
+    (record.status === "awaiting_wallet" ||
+      record.status === "pending" ||
+      record.status === "completed" ||
+      record.status === "failed") &&
+    Array.isArray(record.transactions) &&
+    record.transactions.every((transaction: unknown) => {
+      if (!transaction || typeof transaction !== "object") {
+        return false;
+      }
+
+      const entry = transaction as Record<string, unknown>;
+      return (
+        typeof entry.type === "string" &&
+        typeof entry.status === "string" &&
+        typeof entry.chainId === "number" &&
+        typeof entry.txHash === "string"
+      );
+    }) &&
+    (record.errorMessage === undefined ||
+      typeof record.errorMessage === "string")
+  );
+}
+
+function getActivityTransactions(route: RouteExtended) {
+  return route.steps.flatMap((step) =>
+    (step.execution?.actions ?? []).flatMap((action) =>
+      action.txHash
+        ? [
+            {
+              type: action.type,
+              status: action.status,
+              chainId: action.chainId ?? step.action.fromChainId,
+              txHash: action.txHash,
+            },
+          ]
+        : [],
+    ),
+  );
+}
+
+function getActivityStatus(route: RouteExtended): ActivityStatus {
+  const actions = route.steps.flatMap(
+    (step) => step.execution?.actions ?? [],
+  );
+  if (
+    route.steps.some(
+      (step) =>
+        step.execution?.status === "FAILED" ||
+        step.execution?.actions.some(
+          (action) =>
+            action.status === "FAILED" && action.txFinal === true,
+        ),
+    )
+  ) {
+    return "failed";
+  }
+  if (
+    route.steps.length > 0 &&
+    route.steps.every((step) => step.execution?.status === "DONE")
+  ) {
+    return "completed";
+  }
+  if (
+    actions.some((action) => action.status === "PENDING") ||
+    route.steps.some((step) => step.execution?.status === "PENDING")
+  ) {
+    return "pending";
+  }
+  return "awaiting_wallet";
+}
+
+function getActivityError(route: RouteExtended) {
+  for (const step of route.steps) {
+    if (step.execution?.error?.message) {
+      return step.execution.error.message;
+    }
+    for (const action of step.execution?.actions ?? []) {
+      if (action.error?.message) {
+        return action.error.message;
+      }
+    }
+  }
+  return undefined;
+}
+
+function makeActivityRecord(
+  route: Route,
+  walletAddress: string,
+  createdAt: number,
+  status: ActivityStatus,
+  transactions: ActivityTransaction[] = [],
+  errorMessage?: string,
+): ActivityRecord {
+  const sourceChain = supportedChains.find(
+    (chain) => chain.id === route.fromChainId,
+  );
+
+  return {
+    id: route.id,
+    walletAddress,
+    createdAt,
+    fromAmount: formatTokenAmount(
+      route.fromAmount,
+      route.fromToken.decimals,
+    ),
+    fromToken: route.fromToken.symbol,
+    fromChainName: sourceChain?.name ?? `Chain ${route.fromChainId}`,
+    minimumReceived: formatTokenAmount(
+      route.toAmountMin,
+      route.toToken.decimals,
+    ),
+    status,
+    transactions,
+    ...(errorMessage ? { errorMessage } : {}),
+  };
+}
+
+function getRouteProgressMessage(route: RouteExtended) {
+  const actions = route.steps.flatMap(
+    (step) => step.execution?.actions ?? [],
+  );
+  const walletAction = [...actions]
+    .reverse()
+    .find(
+      (action) =>
+        action.status === "ACTION_REQUIRED" ||
+        action.status === "RESET_REQUIRED" ||
+        action.status === "MESSAGE_REQUIRED",
+    );
+
+  if (
+    walletAction?.type === "SET_ALLOWANCE" ||
+    walletAction?.type === "RESET_ALLOWANCE"
+  ) {
+    return "Review the token approval in your wallet. Approval alone does not complete the swap.";
+  }
+  if (walletAction) {
+    return "Review and confirm the requested transaction in your wallet.";
+  }
+
+  const pendingAction = [...actions]
+    .reverse()
+    .find((action) => action.status === "PENDING");
+  if (pendingAction) {
+    return "Transaction submitted. Waiting for network confirmation; follow its link below.";
+  }
+  if (getActivityStatus(route) === "completed") {
+    return "Swap completed. Your updated balances will appear after the wallet refreshes.";
+  }
+  if (getActivityStatus(route) === "failed") {
+    return "The route reported a failure. Review the transaction details below.";
+  }
+
+  const lastAction = actions[actions.length - 1];
+  if (
+    lastAction?.type === "SET_ALLOWANCE" &&
+    lastAction.status === "DONE"
+  ) {
+    return "Approval confirmed. Waiting for the swap transaction to appear in your wallet.";
+  }
+  return "Check your wallet for the next approval or swap request. Each requested transaction must be confirmed for the swap to proceed.";
+}
+
+function activityStatusLabel(status: ActivityStatus) {
+  switch (status) {
+    case "awaiting_wallet":
+      return "Waiting for wallet";
+    case "pending":
+      return "Pending";
+    case "completed":
+      return "Completed";
+    case "failed":
+      return "Failed";
+  }
+}
+
+function activityActionLabel(type: string) {
+  switch (type) {
+    case "SET_ALLOWANCE":
+    case "RESET_ALLOWANCE":
+      return "Token approval";
+    case "SWAP":
+      return "Swap";
+    case "CROSS_CHAIN":
+      return "Cross-chain transfer";
+    case "RECEIVING_CHAIN":
+      return "Destination settlement";
+    default:
+      return "Wallet transaction";
+  }
+}
+
+function transactionUrl(transaction: ActivityTransaction) {
+  if (!/^0x[0-9a-f]{64}$/i.test(transaction.txHash)) {
+    return null;
+  }
+  const chain = supportedChains.find(
+    (candidate) => candidate.id === transaction.chainId,
+  );
+  const explorer = chain?.blockExplorers?.default.url;
+  return explorer ? `${explorer}/tx/${transaction.txHash}` : null;
+}
+
+function upsertActivity(records: ActivityRecord[], record: ActivityRecord) {
+  return [
+    record,
+    ...records.filter((existing) => existing.id !== record.id),
+  ].sort((first, second) => second.createdAt - first.createdAt);
+}
+
 export function LiveSwapPanel() {
   const { address, chainId } = useAccount();
   const { data: walletClient } = useWalletClient();
@@ -128,6 +372,154 @@ export function LiveSwapPanel() {
   const [action, setAction] = useState<Action>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [sessionActivity, setSessionActivity] = useState<ActivityRecord[]>([]);
+  const [activityWriteError, setActivityWriteError] = useState<{
+    walletAddress: string;
+    message: string;
+  } | null>(null);
+  const currentAddress = useRef(address);
+  const activityKey = address
+    ? `${ACTIVITY_STORAGE_PREFIX}${address.toLowerCase()}`
+    : null;
+
+  useEffect(() => {
+    currentAddress.current = address;
+  }, [address]);
+
+  const subscribeToActivity = useCallback(
+    (onChange: () => void) => {
+      if (!activityKey) {
+        return () => {};
+      }
+
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === activityKey || event.key === null) {
+          onChange();
+        }
+      };
+      const handleActivityChange = (event: Event) => {
+        if (
+          event instanceof CustomEvent &&
+          event.detail === activityKey
+        ) {
+          onChange();
+        }
+      };
+
+      window.addEventListener("storage", handleStorage);
+      window.addEventListener(
+        "worldape:swap-activity-changed",
+        handleActivityChange,
+      );
+      return () => {
+        window.removeEventListener("storage", handleStorage);
+        window.removeEventListener(
+          "worldape:swap-activity-changed",
+          handleActivityChange,
+        );
+      };
+    },
+    [activityKey],
+  );
+  const getActivitySnapshot = useCallback(() => {
+    if (!activityKey) {
+      return "[]";
+    }
+    try {
+      return window.localStorage.getItem(activityKey) ?? "[]";
+    } catch {
+      return ACTIVITY_STORAGE_UNAVAILABLE;
+    }
+  }, [activityKey]);
+  const activitySnapshot = useSyncExternalStore(
+    subscribeToActivity,
+    getActivitySnapshot,
+    () => "[]",
+  );
+  const storedActivity = useMemo(() => {
+    if (activitySnapshot === ACTIVITY_STORAGE_UNAVAILABLE) {
+      return {
+        records: [],
+        notice: "Saved swap activity is unavailable in this browser.",
+      };
+    }
+    try {
+      const parsed: unknown = JSON.parse(activitySnapshot);
+      if (!Array.isArray(parsed)) {
+        return {
+          records: [],
+          notice: "Saved swap activity could not be read.",
+        };
+      }
+
+      const records = parsed.filter(isActivityRecord);
+      return {
+        records,
+        notice:
+          records.length === parsed.length
+            ? ""
+            : "Some saved swap activity could not be restored.",
+      };
+    } catch {
+      return {
+        records: [],
+        notice: "Saved swap activity could not be read.",
+      };
+    }
+  }, [activitySnapshot]);
+  const activity = useMemo(() => {
+    const owner = address?.toLowerCase();
+    const records = storedActivity.records.filter(
+      (record) => record.walletAddress.toLowerCase() === owner,
+    );
+    return sessionActivity
+      .filter((record) => record.walletAddress.toLowerCase() === owner)
+      .reduce(
+        (current, record) => upsertActivity(current, record),
+        records,
+      );
+  }, [address, sessionActivity, storedActivity.records]);
+  const activityNotice =
+    activityWriteError &&
+    activityWriteError.walletAddress === address?.toLowerCase()
+      ? activityWriteError.message
+      : storedActivity.notice;
+
+  function saveActivityRecord(record: ActivityRecord) {
+    if (
+      currentAddress.current?.toLowerCase() !==
+      record.walletAddress.toLowerCase()
+    ) {
+      return;
+    }
+    setSessionActivity((current) => upsertActivity(current, record));
+    const key = `${ACTIVITY_STORAGE_PREFIX}${record.walletAddress.toLowerCase()}`;
+    try {
+      const stored = window.localStorage.getItem(key);
+      let records: ActivityRecord[] = [];
+      if (stored) {
+        const parsed: unknown = JSON.parse(stored);
+        if (!Array.isArray(parsed)) {
+          throw new Error("Saved activity is not a list.");
+        }
+        records = parsed.filter(isActivityRecord);
+      }
+      window.localStorage.setItem(
+        key,
+        JSON.stringify(upsertActivity(records, record)),
+      );
+      setActivityWriteError(null);
+      window.dispatchEvent(
+        new CustomEvent("worldape:swap-activity-changed", { detail: key }),
+      );
+    } catch {
+      setActivityWriteError({
+        walletAddress: record.walletAddress.toLowerCase(),
+        message:
+          "Swap activity is visible now but could not be saved in this browser.",
+      });
+    }
+  }
 
   const sourceChain = sourceChains[sourceChainId];
   const sourceToken =
@@ -252,6 +644,7 @@ export function LiveSwapPanel() {
     }
 
     setAction("swap");
+    let activeActivity: ActivityRecord | null = null;
     try {
       const response = await getRoutes(client, quote.request);
       const freshRoute = validateRoute(response.routes[0], quote.request);
@@ -261,17 +654,71 @@ export function LiveSwapPanel() {
         return;
       }
 
-      const result = await executeRoute(client, freshRoute);
-      const isComplete = result.steps.every(
-        (step) => step.execution?.status === "DONE",
+      const startedAt = Date.now();
+      activeActivity = makeActivityRecord(
+        freshRoute,
+        address,
+        startedAt,
+        "awaiting_wallet",
       );
-      setQuote(null);
+      saveActivityRecord(activeActivity);
       setMessage(
-        isComplete
-          ? "Swap completed. Check your APE balance in the connected wallet."
-          : "Swap submitted. Cross-chain routes can take time; check your wallet and transaction status.",
+        "Check your wallet for an approval or swap request. An approval alone does not buy APE.",
       );
+
+      const result = await executeRoute(client, freshRoute, {
+        updateRouteHook: (updatedRoute) => {
+          const nextActivity = makeActivityRecord(
+            updatedRoute,
+            address,
+            startedAt,
+            getActivityStatus(updatedRoute),
+            getActivityTransactions(updatedRoute),
+            getActivityError(updatedRoute),
+          );
+          activeActivity = nextActivity;
+          saveActivityRecord(nextActivity);
+          setMessage(getRouteProgressMessage(updatedRoute));
+        },
+      });
+      const resultTransactions = getActivityTransactions(result);
+      const resultStatus = getActivityStatus(result);
+      activeActivity = makeActivityRecord(
+        result,
+        address,
+        startedAt,
+        resultStatus,
+        resultTransactions,
+        getActivityError(result),
+      );
+      saveActivityRecord(activeActivity);
+      if (
+        resultStatus === "completed" ||
+        resultStatus === "failed" ||
+        resultTransactions.length > 0
+      ) {
+        setQuote(null);
+      }
+      if (resultStatus === "failed") {
+        setError(
+          getActivityError(result) ?? "The route reported a failed transaction.",
+        );
+      } else {
+        setMessage(getRouteProgressMessage(result));
+        if (resultStatus === "completed") {
+          window.dispatchEvent(new Event("worldape:swap-complete"));
+        }
+      }
     } catch (caught) {
+      if (activeActivity) {
+        saveActivityRecord({
+          ...activeActivity,
+          errorMessage:
+            caught instanceof Error
+              ? caught.message
+              : "Execution stopped before a final route status was received.",
+        });
+      }
       setError(
         caught instanceof Error
           ? caught.message
@@ -448,17 +895,88 @@ export function LiveSwapPanel() {
       {error && <p className="live-swap-error" role="alert">{error}</p>}
       {message && <p className="live-swap-message" role="status">{message}</p>}
 
-      {sourceChainId === worldChain.id &&
-        sourceToken.address === WORLD_WLD.address && (
-          <a
-            className="swap-uniswap-fallback"
-            href={UNISWAP_APE_SWAP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Prefer Uniswap? Open the WLD to APE swap on World Chain
-          </a>
+      <section className="swap-activity" aria-live="polite">
+        <div className="swap-activity-heading">
+          <div>
+            <h4>World Ape activity</h4>
+            <p>
+              Swaps started here · saved in this browser; status is last reported
+            </p>
+          </div>
+        </div>
+        {activityNotice && (
+          <p className="swap-activity-notice" role="status">
+            {activityNotice}
+          </p>
         )}
+        {!address ? (
+          <p className="swap-activity-empty">
+            Connect your wallet to view this device&apos;s swap activity.
+          </p>
+        ) : activity.length === 0 ? (
+          <p className="swap-activity-empty">
+            Swaps you start here will appear with their approval and transaction links.
+          </p>
+        ) : (
+          <ol className="swap-activity-list">
+            {activity.map((record) => (
+              <li className="swap-activity-item" key={record.id}>
+                <div className="swap-activity-summary">
+                  <div>
+                    <strong>
+                      {record.fromAmount} {record.fromToken}
+                      <span aria-hidden="true"> → </span>
+                      {record.minimumReceived} APE
+                    </strong>
+                    <span>
+                      {record.fromChainName} ·{" "}
+                      {new Date(record.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <span
+                    className={`swap-activity-status is-${record.status}`}
+                  >
+                    {activityStatusLabel(record.status)}
+                  </span>
+                </div>
+                {record.errorMessage && (
+                  <p className="swap-activity-error">{record.errorMessage}</p>
+                )}
+                {record.transactions.length > 0 && (
+                  <ul className="swap-activity-transactions">
+                    {record.transactions.map((transaction, index) => {
+                      const url = transactionUrl(transaction);
+                      return (
+                        <li
+                          key={`${record.id}:${transaction.txHash}:${index}`}
+                        >
+                          <span>
+                            {activityActionLabel(transaction.type)} ·{" "}
+                            {transaction.status.toLowerCase().replace(/_/g, " ")}
+                          </span>
+                          {url ? (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              View transaction
+                            </a>
+                          ) : (
+                            <span className="swap-activity-hash">
+                              {transaction.txHash.slice(0, 10)}…
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       <p className="live-swap-disclaimer">
         Routes are provided by LI.FI and can change. You may need to approve the

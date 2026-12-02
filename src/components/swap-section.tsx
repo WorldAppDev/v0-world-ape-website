@@ -29,8 +29,8 @@ export function SwapSection() {
         <p className="eyebrow">TRADE ON YOUR TERMS</p>
         <h2>Buy &amp; swap <span>$APE</span></h2>
         <p className="section-lede">
-          Swap WLD or USDC on World Chain, Ethereum, or Base for $APE.
-          Review the route and confirm every transaction in your wallet.
+          Swap WLD or USDC on World Chain, Ethereum, or Base for $APE right here.
+          Review the route and confirm each approval or swap in your wallet.
         </p>
       </div>
 

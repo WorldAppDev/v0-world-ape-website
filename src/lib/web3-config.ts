@@ -45,5 +45,16 @@ export const WORLD_USDC = {
   decimals: 6,
 } as const;
 
-export const UNISWAP_APE_SWAP_URL =
-  "https://app.uniswap.org/swap?chain=worldchain&inputCurrency=0x2cFc85d8E48F8EAB294be644d9E25C3030863003&outputCurrency=0x13e20981D9bd3dC45e99802f06488C5AD7c28360&theme=dark";
+export const ETHEREUM_USDC = {
+  address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+  name: "USD Coin",
+  symbol: "USDC",
+  decimals: 6,
+} as const;
+
+export const BASE_USDC = {
+  address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  name: "USD Coin",
+  symbol: "USDC",
+  decimals: 6,
+} as const;
