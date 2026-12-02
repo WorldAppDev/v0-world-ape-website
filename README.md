@@ -1,6 +1,6 @@
 # World Ape
 
-World Ape is a Next.js App Router site for the World Ape community on World Chain. It includes a wallet connection, World Chain token balances, an external Uniswap swap link, and a LI.FI bridge widget.
+World Ape is a Next.js App Router site for the World Ape community on World Chain. It includes wallet connection, World Chain token balances, and LI.FI-powered swaps to $APE.
 
 ## Run locally
 
@@ -30,9 +30,8 @@ This static hosting does not provide a backend for future scheduled posting.
 ## Important notes
 
 - The World Ape token address, symbol, name, decimals, and World Chain ID were checked against the public World Chain RPC. This does not constitute a contract audit or establish token ownership.
-- Uniswap blocks its swap app from being embedded on third-party domains, so the World Chain swap opens on Uniswap in a new tab.
-- LI.FI determines available bridge routes. APE is included as a custom destination token; if a direct route is unavailable, use WLD as the bridge destination and swap on World Chain.
-- The bridge wallet integration is incomplete and is not ready for live trading.
+- Live routes use the LI.FI SDK and execute through the connected wallet. The current source options are WLD/USDC on World Chain and USDC on Ethereum or Base; routes depend on current liquidity and provider availability.
+- Uniswap remains available as an external fallback because its swap app cannot be embedded on third-party domains.
 - Wallets remain in the user's control. Never enter a seed phrase or private key into this website. Review all token addresses, quotes, fees, approvals, and wallet prompts before signing.
 - The site has no custom backend or database.
 

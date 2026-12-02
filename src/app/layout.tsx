@@ -6,7 +6,7 @@ import { Web3Provider } from "@/components/web3-provider";
 export const metadata: Metadata = {
   title: "World Ape | Explore World Chain",
   description:
-    "Explore World Ape on World Chain, connect a wallet, and discover available swap and bridge routes.",
+    "Explore World Ape on World Chain, connect a wallet, and swap WLD or USDC for APE.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

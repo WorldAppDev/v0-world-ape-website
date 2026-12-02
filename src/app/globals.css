@@ -682,6 +682,140 @@ main {
   line-height: 1.65;
 }
 
+.live-swap-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.live-swap-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.live-swap-field {
+  display: grid;
+  gap: 7px;
+  color: #9eacc0;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.live-swap-control {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid rgba(165, 190, 219, 0.16);
+  border-radius: 12px;
+  background: #0e1929;
+  color: #f4f7fb;
+  font: inherit;
+  font-size: 13px;
+}
+
+.live-swap-control:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.live-swap-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.live-swap-destination,
+.live-swap-quote {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(165, 190, 219, 0.12);
+  border-radius: 14px;
+  background: #0e1929;
+}
+
+.live-swap-destination {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.live-swap-destination span,
+.live-swap-quote span {
+  color: #8292a7;
+  font-size: 10px;
+}
+
+.live-swap-destination strong,
+.live-swap-quote strong {
+  color: #f4f7fb;
+  font-size: 12px;
+}
+
+.live-swap-quote > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.live-swap-quote > div:first-child strong {
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.live-swap-submit {
+  width: 100%;
+  min-height: 48px;
+}
+
+.live-swap-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.live-swap-refresh {
+  justify-self: center;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.live-swap-error,
+.live-swap-message {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.live-swap-error {
+  color: #ff9a9a;
+}
+
+.live-swap-message {
+  color: #a9e7bc;
+}
+
+.live-swap-disclaimer {
+  margin: 0;
+  color: #8292a7;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.swap-uniswap-fallback {
+  display: block;
+  width: fit-content;
+  margin: 15px auto 0;
+  color: #9eacc0;
+  font-size: 10px;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .route-toggle {
   display: flex;
   width: 100%;
@@ -997,6 +1131,17 @@ main {
 
   .swap-card-top h3 {
     font-size: 18px;
+  }
+
+  .live-swap-fields {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .live-swap-quote > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .swap-tabs {

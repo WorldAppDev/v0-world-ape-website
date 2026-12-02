@@ -72,8 +72,8 @@ export default function Home() {
           <p className="about-copy">
             World Ape is here for the curious, the builders, and everyone
             exploring what comes next on World Chain. Connect a wallet to see
-            your World Chain balances, or head to the swap panel to explore
-            available routes.
+            your token balances, or swap WLD and USDC for $APE from World Chain,
+            Ethereum, or Base.
           </p>
           <div className="about-note">
             <div>
