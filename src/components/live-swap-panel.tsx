@@ -71,7 +71,13 @@ type SavedQuote = {
   request: SwapRequest;
   createdAt: number;
 };
-type Action = "quote" | "swap" | "switch" | "add-asset" | null;
+type Action =
+  | "quote"
+  | "swap"
+  | "confirming"
+  | "switch"
+  | "add-asset"
+  | null;
 type ActivityStatus = "awaiting_wallet" | "pending" | "completed" | "failed";
 type ActivityTransaction = {
   type: string;
@@ -120,6 +126,12 @@ function validateRoute(
   }
 
   if (
+    !/^\d+$/.test(route.toAmount) ||
+    BigInt(route.toAmount) <= BigInt(0)
+  ) {
+    throw new Error("The returned route did not include a valid estimated output.");
+  }
+  if (
     !/^\d+$/.test(route.toAmountMin) ||
     BigInt(route.toAmountMin) <= BigInt(0)
   ) {
@@ -133,6 +145,20 @@ function formatTokenAmount(amount: string, decimals: number) {
   const [whole, fraction] = formatUnits(BigInt(amount), decimals).split(".");
   const trimmedFraction = fraction?.slice(0, 6).replace(/0+$/, "");
   return trimmedFraction ? `${whole}.${trimmedFraction}` : whole;
+}
+
+function formatUsdEstimate(amount: string) {
+  const usd = Number(amount);
+  if (!Number.isFinite(usd) || usd < 0) {
+    return "Unavailable";
+  }
+  if (usd === 0) {
+    return "No route cost reported";
+  }
+  if (usd < 0.01) {
+    return "Less than $0.01";
+  }
+  return `About $${usd.toFixed(2)}`;
 }
 
 function isActivityRecord(value: unknown): value is ActivityRecord {
@@ -365,7 +391,7 @@ function getRouteProgressMessage(route: RouteExtended) {
     return "Transaction submitted. Waiting for network confirmation; follow its link below.";
   }
   if (getActivityStatus(route) === "completed") {
-    return "Swap completed. Your updated balances will appear after the wallet refreshes.";
+    return "Swap complete. APE was delivered to your wallet on World Chain.";
   }
   if (getActivityStatus(route) === "failed") {
     return "The route reported a failure. Review the transaction details below.";
@@ -686,7 +712,7 @@ export function LiveSwapPanel() {
       const route = validateRoute(response.routes[0], request);
       setQuote({ route, request, createdAt: Date.now() });
       setMessage(
-        "Quote ready. Review the minimum APE, route, and fees. Nothing is sent until you confirm in your wallet.",
+        "Quote ready. Review the estimated and minimum APE, route, and fees. Your wallet may show separate approval or network charges. Nothing is sent until you confirm.",
       );
     } catch (caught) {
       setError(
@@ -804,11 +830,26 @@ export function LiveSwapPanel() {
       );
       saveActivityRecord(activeActivity);
       setMessage(
-        "Check your wallet for an approval or swap request. An approval alone does not buy APE.",
+        "Check the amount and fees in every wallet prompt. A pre-authorization may differ from the swap amount; approve only if the request is expected.",
       );
 
       const result = await executeRoute(client, freshRoute, {
         updateRouteHook: (updatedRoute) => {
+          const routeActions = updatedRoute.steps.flatMap(
+            (step) => step.execution?.actions ?? [],
+          );
+          const walletActionRequired = routeActions.some(
+            (action) =>
+              action.status === "ACTION_REQUIRED" ||
+              action.status === "RESET_REQUIRED" ||
+              action.status === "MESSAGE_REQUIRED",
+          );
+          setAction(
+            !walletActionRequired &&
+              getActivityStatus(updatedRoute) === "pending"
+              ? "confirming"
+              : "swap",
+          );
           const nextActivity = makeActivityRecord(
             updatedRoute,
             address,
@@ -929,6 +970,8 @@ export function LiveSwapPanel() {
       ? "Finding best route..."
       : action === "swap"
         ? "Waiting for wallet..."
+        : action === "confirming"
+          ? "Waiting for network confirmation..."
         : action === "switch"
           ? "Switching network..."
           : !address
@@ -997,6 +1040,12 @@ export function LiveSwapPanel() {
       {quote && (
         <div className="live-swap-quote" aria-live="polite">
           <div>
+            <span>Estimated receive</span>
+            <strong>
+              {formatTokenAmount(quote.route.toAmount, WORLD_APE.decimals)} APE
+            </strong>
+          </div>
+          <div>
             <span>Minimum received</span>
             <strong>
               {formatTokenAmount(quote.route.toAmountMin, WORLD_APE.decimals)} APE
@@ -1010,8 +1059,8 @@ export function LiveSwapPanel() {
           </div>
           {quote.route.gasCostUSD && (
             <div>
-              <span>Estimated network costs</span>
-              <strong>About ${Number(quote.route.gasCostUSD).toFixed(2)}</strong>
+              <span>Estimated route costs</span>
+              <strong>{formatUsdEstimate(quote.route.gasCostUSD)}</strong>
             </div>
           )}
         </div>
