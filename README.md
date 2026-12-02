@@ -10,7 +10,7 @@ copy .env.example .env.local
 npm run dev
 ```
 
-The connect dialog offers MetaMask and Phantom directly. To enable WalletConnect QR/mobile connections, create a free WalletConnect project and set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `.env.local` and your deployment environment.
+The connect dialog offers MetaMask, Rabby, and Coinbase Wallet directly. To enable WalletConnect QR/mobile connections, create a free WalletConnect project and set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `.env.local` and your deployment environment.
 
 ## Deploy on Cloudflare Pages
 

@@ -6,8 +6,9 @@ import {
   RainbowKitProvider,
 } from "@rainbow-me/rainbowkit";
 import {
+  coinbaseWallet,
   metaMaskWallet,
-  phantomWallet,
+  rabbyWallet,
   walletConnectWallet,
 } from "@rainbow-me/rainbowkit/wallets";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -27,7 +28,8 @@ const connectors = connectorsForWallets(
       groupName: "Connect",
       wallets: [
         metaMaskWallet,
-        phantomWallet,
+        rabbyWallet,
+        coinbaseWallet,
         ...(walletConnectProjectId
           ? [walletConnectWallet]
           : []),
