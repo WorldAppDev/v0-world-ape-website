@@ -493,6 +493,9 @@ export function LiveSwapPanel() {
   const [quote, setQuote] = useState<SavedQuote | null>(null);
   const [action, setAction] = useState<Action>(null);
   const [showAddApeButton, setShowAddApeButton] = useState(false);
+  const [worldChainAddedAddress, setWorldChainAddedAddress] = useState<
+    string | null
+  >(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [sessionActivity, setSessionActivity] = useState<ActivityRecord[]>([]);
@@ -672,6 +675,8 @@ export function LiveSwapPanel() {
   const destinationChainId = direction === "sell" ? 8453 : worldChain.id;
   const destinationChainName = direction === "sell" ? "Base" : "World Chain";
   const destinationToken = direction === "sell" ? BASE_USDC : WORLD_APE;
+  const worldChainAdded =
+    address?.toLowerCase() === worldChainAddedAddress;
   const client = useMemo(
     () => {
       if (!walletClient) {
@@ -757,13 +762,31 @@ export function LiveSwapPanel() {
     setQuote(null);
     setAction("switch");
     try {
+      if (effectiveSourceChainId === worldChain.id) {
+        if (!walletClient) {
+          throw new Error("Connect your wallet before adding World Chain.");
+        }
+        await walletClient.addChain({ chain: worldChain });
+        setWorldChainAddedAddress(address?.toLowerCase() ?? null);
+        setMessage(
+          "World Chain was added to your wallet. Select World Chain in your wallet's network menu, then request a fresh quote. No funds were sent.",
+        );
+        return;
+      }
+
       await switchChainAsync({ chainId: effectiveSourceChainId });
       setMessage(`Wallet switched to ${sourceChain.name}. Request a fresh quote.`);
     } catch (caught) {
       setError(
-        caught instanceof Error
-          ? caught.message
-          : `Could not switch to ${sourceChain.name}.`,
+        effectiveSourceChainId === worldChain.id
+          ? `Could not add World Chain to your wallet: ${
+              caught instanceof Error
+                ? caught.message
+                : "the wallet rejected the request."
+            } Add it in your wallet's network settings, switch to it, then retry. No funds were sent.`
+          : caught instanceof Error
+            ? caught.message
+            : `Could not switch to ${sourceChain.name}.`,
       );
     } finally {
       setAction(null);
@@ -776,15 +799,15 @@ export function LiveSwapPanel() {
     setAction("add-asset");
     try {
       if (chainId !== worldChain.id) {
-        await switchChainAsync({
-          chainId: worldChain.id,
-          addEthereumChainParameter: {
-            chainName: worldChain.name,
-            nativeCurrency: worldChain.nativeCurrency,
-            rpcUrls: [...worldChain.rpcUrls.default.http],
-            blockExplorerUrls: [worldChain.blockExplorers.default.url],
-          },
-        });
+        if (!walletClient) {
+          throw new Error("Connect your wallet before adding World Chain.");
+        }
+        await walletClient.addChain({ chain: worldChain });
+        setWorldChainAddedAddress(address?.toLowerCase() ?? null);
+        setMessage(
+          "World Chain was added to your wallet. Select it in your wallet's network menu, then choose Add APE to wallet again. No funds were sent.",
+        );
+        return;
       }
 
       const added = await watchAssetAsync({
@@ -950,6 +973,12 @@ export function LiveSwapPanel() {
       return;
     }
     if (!walletOnSourceChain) {
+      if (effectiveSourceChainId === worldChain.id && worldChainAdded) {
+        setMessage(
+          "Select World Chain in your wallet's network menu, then request a fresh quote. No funds were sent.",
+        );
+        return;
+      }
       void switchToSourceChain();
       return;
     }
@@ -1016,7 +1045,11 @@ export function LiveSwapPanel() {
           : !address
             ? "Connect wallet"
             : !walletOnSourceChain
-              ? `Switch to ${sourceChain.name}`
+              ? effectiveSourceChainId === worldChain.id
+                ? worldChainAdded
+                  ? "Switch to World Chain in your wallet"
+                  : "Add World Chain to wallet"
+                : `Switch to ${sourceChain.name}`
               : quote
                 ? "Review and swap"
                 : "Get live quote";
@@ -1259,7 +1292,7 @@ export function LiveSwapPanel() {
 
       <p className="live-swap-disclaimer">
         {direction === "sell" &&
-          "APE is sent from World Chain; USDC is delivered to the same wallet address on Base. "}
+          "APE is sent from World Chain; USDC is delivered to the same wallet address on Base. Keep a little ETH on World Chain for network fees. "}
         Routes are provided by LI.FI and can change. You may need to approve the
         source token and pay gas on the selected network. Review the token,
         minimum output, fees, and every wallet prompt before confirming.
