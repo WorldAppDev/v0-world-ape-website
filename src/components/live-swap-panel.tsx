@@ -53,6 +53,7 @@ const sourceChains = {
 } as const;
 
 type SourceChainId = keyof typeof sourceChains;
+type Direction = "buy" | "sell";
 type SwapRequest = {
   fromChainId: number;
   fromTokenAddress: string;
@@ -93,6 +94,8 @@ type ActivityRecord = {
   fromToken: string;
   fromChainName: string;
   minimumReceived: string;
+  toToken?: string;
+  toChainName?: string;
   status: ActivityStatus;
   transactions: ActivityTransaction[];
   errorMessage?: string;
@@ -175,6 +178,9 @@ function isActivityRecord(value: unknown): value is ActivityRecord {
     typeof record.fromToken === "string" &&
     typeof record.fromChainName === "string" &&
     typeof record.minimumReceived === "string" &&
+    (record.toToken === undefined || typeof record.toToken === "string") &&
+    (record.toChainName === undefined ||
+      typeof record.toChainName === "string") &&
     (record.status === "awaiting_wallet" ||
       record.status === "pending" ||
       record.status === "completed" ||
@@ -355,6 +361,10 @@ function makeActivityRecord(
       route.toAmountMin,
       route.toToken.decimals,
     ),
+    toToken: route.toToken.symbol,
+    toChainName:
+      supportedChains.find((chain) => chain.id === route.toChainId)?.name ??
+      `Chain ${route.toChainId}`,
     status,
     transactions,
     ...(errorMessage ? { errorMessage } : {}),
@@ -391,7 +401,10 @@ function getRouteProgressMessage(route: RouteExtended) {
     return "Transaction submitted. Waiting for network confirmation; follow its link below.";
   }
   if (getActivityStatus(route) === "completed") {
-    return "Swap complete. APE was delivered to your wallet on World Chain.";
+    const destinationChain =
+      supportedChains.find((chain) => chain.id === route.toChainId)?.name ??
+      `Chain ${route.toChainId}`;
+    return `Swap complete. ${route.toToken.symbol} was delivered to your wallet on ${destinationChain}.`;
   }
   if (getActivityStatus(route) === "failed") {
     return "The route reported a failure. Review the transaction details below.";
@@ -471,6 +484,7 @@ export function LiveSwapPanel() {
   const { switchChainAsync } = useSwitchChain();
   const { watchAssetAsync } = useWatchAsset();
   const { openConnectModal } = useConnectModal();
+  const [direction, setDirection] = useState<Direction>("buy");
   const [sourceChainId, setSourceChainId] = useState<SourceChainId>(480);
   const [sourceTokenAddress, setSourceTokenAddress] = useState<string>(
     WORLD_WLD.address,
@@ -561,18 +575,22 @@ export function LiveSwapPanel() {
         };
       }
 
-      const records = parsed.filter(isActivityRecord).map((record) => ({
-        ...record,
-        ...(record.errorMessage
-          ? {
-              errorMessage: formatExecutionError(
-                record.errorMessage,
-                record.fromToken,
-                record.fromChainName,
-              ),
-            }
-          : {}),
-      }));
+      const records: ActivityRecord[] = parsed
+        .filter(isActivityRecord)
+        .map((record) => ({
+          ...record,
+          toToken: record.toToken ?? WORLD_APE.symbol,
+          toChainName: record.toChainName ?? worldChain.name,
+          ...(record.errorMessage
+            ? {
+                errorMessage: formatExecutionError(
+                  record.errorMessage,
+                  record.fromToken,
+                  record.fromChainName,
+                ),
+              }
+            : {}),
+        }));
       return {
         records,
         notice:
@@ -594,7 +612,7 @@ export function LiveSwapPanel() {
     );
     return sessionActivity
       .filter((record) => record.walletAddress.toLowerCase() === owner)
-      .reduce(
+      .reduce<ActivityRecord[]>(
         (current, record) => upsertActivity(current, record),
         records,
       );
@@ -641,11 +659,19 @@ export function LiveSwapPanel() {
     }
   }
 
-  const sourceChain = sourceChains[sourceChainId];
+  const effectiveSourceChainId: SourceChainId =
+    direction === "sell" ? 480 : sourceChainId;
+  const sourceChain = sourceChains[effectiveSourceChainId];
   const sourceToken =
-    sourceChain.tokens.find(
-      (token) => token.address.toLowerCase() === sourceTokenAddress.toLowerCase(),
-    ) ?? sourceChain.tokens[0];
+    direction === "sell"
+      ? WORLD_APE
+      : sourceChain.tokens.find(
+          (token) =>
+            token.address.toLowerCase() === sourceTokenAddress.toLowerCase(),
+        ) ?? sourceChain.tokens[0];
+  const destinationChainId = direction === "sell" ? 8453 : worldChain.id;
+  const destinationChainName = direction === "sell" ? "Base" : "World Chain";
+  const destinationToken = direction === "sell" ? BASE_USDC : WORLD_APE;
   const client = useMemo(
     () => {
       if (!walletClient) {
@@ -663,7 +689,7 @@ export function LiveSwapPanel() {
     },
     [walletClient],
   );
-  const walletOnSourceChain = chainId === sourceChainId;
+  const walletOnSourceChain = chainId === effectiveSourceChainId;
 
   function makeRequest(): SwapRequest {
     if (!address) {
@@ -682,12 +708,12 @@ export function LiveSwapPanel() {
     }
 
     return {
-      fromChainId: sourceChainId,
+      fromChainId: effectiveSourceChainId,
       fromTokenAddress: sourceToken.address,
       fromAmount: rawAmount.toString(),
       fromAddress: address,
-      toChainId: worldChain.id,
-      toTokenAddress: WORLD_APE.address,
+      toChainId: destinationChainId,
+      toTokenAddress: destinationToken.address,
       toAddress: address,
       options: {
         order: "CHEAPEST",
@@ -712,7 +738,7 @@ export function LiveSwapPanel() {
       const route = validateRoute(response.routes[0], request);
       setQuote({ route, request, createdAt: Date.now() });
       setMessage(
-        "Quote ready. Review the estimated and minimum APE, route, and fees. Your wallet may show separate approval or network charges. Nothing is sent until you confirm.",
+        `Quote ready. Review the estimated and minimum ${destinationToken.symbol}, route, and fees. Your wallet may show separate approval or network charges. Nothing is sent until you confirm.`,
       );
     } catch (caught) {
       setError(
@@ -731,7 +757,7 @@ export function LiveSwapPanel() {
     setQuote(null);
     setAction("switch");
     try {
-      await switchChainAsync({ chainId: sourceChainId });
+      await switchChainAsync({ chainId: effectiveSourceChainId });
       setMessage(`Wallet switched to ${sourceChain.name}. Request a fresh quote.`);
     } catch (caught) {
       setError(
@@ -888,9 +914,13 @@ export function LiveSwapPanel() {
       } else {
         setMessage(getRouteProgressMessage(result));
         if (resultStatus === "completed") {
-          setShowAddApeButton(true);
+          const receivedApeOnWorldChain =
+            result.toChainId === worldChain.id &&
+            result.toToken.address.toLowerCase() ===
+              WORLD_APE.address.toLowerCase();
+          setShowAddApeButton(receivedApeOnWorldChain);
           setMessage(
-            "Swap complete. APE was sent to your connected wallet on World Chain.",
+            `Swap complete. ${result.toToken.symbol} was sent to your connected wallet on ${destinationChainName}.`,
           );
           window.dispatchEvent(new Event("worldape:swap-complete"));
         }
@@ -964,6 +994,15 @@ export function LiveSwapPanel() {
     setMessage("");
   }
 
+  function toggleDirection() {
+    setDirection((current) => (current === "buy" ? "sell" : "buy"));
+    setAmount("");
+    setQuote(null);
+    setShowAddApeButton(false);
+    setError("");
+    setMessage("");
+  }
+
   const isBusy = action !== null;
   const primaryLabel =
     action === "quote"
@@ -984,19 +1023,32 @@ export function LiveSwapPanel() {
 
   return (
     <div className="live-swap-panel">
+      <button
+        className="button button-outline live-swap-direction"
+        type="button"
+        onClick={toggleDirection}
+        disabled={isBusy}
+      >
+        {direction === "buy"
+          ? "Have APE? Swap back to Base USDC"
+          : "Buy APE instead"}
+      </button>
+
       <div className="live-swap-fields">
         <label className="live-swap-field">
           <span>From network</span>
           <select
             className="live-swap-control"
-            value={sourceChainId}
+            value={effectiveSourceChainId}
             onChange={(event) => handleSourceChainChange(event.currentTarget.value)}
-            disabled={isBusy}
+            disabled={isBusy || direction === "sell"}
           >
             {Object.entries(sourceChains).map(([id, chain]) => (
-              <option key={id} value={id}>
-                {chain.name}
-              </option>
+              (direction === "buy" || Number(id) === worldChain.id) && (
+                <option key={id} value={id}>
+                  {chain.name}
+                </option>
+              )
             ))}
           </select>
         </label>
@@ -1007,13 +1059,15 @@ export function LiveSwapPanel() {
             className="live-swap-control"
             value={sourceToken.address}
             onChange={(event) => handleSourceTokenChange(event.currentTarget.value)}
-            disabled={isBusy}
+            disabled={isBusy || direction === "sell"}
           >
-            {sourceChain.tokens.map((token) => (
-              <option key={token.address} value={token.address}>
-                {token.symbol}
-              </option>
-            ))}
+            {(direction === "sell" ? [WORLD_APE] : sourceChain.tokens).map(
+              (token) => (
+                <option key={token.address} value={token.address}>
+                  {token.symbol}
+                </option>
+              ),
+            )}
           </select>
         </label>
 
@@ -1034,7 +1088,9 @@ export function LiveSwapPanel() {
 
       <div className="live-swap-destination">
         <span>You receive</span>
-        <strong>$APE on World Chain</strong>
+        <strong>
+          {destinationToken.symbol} on {destinationChainName}
+        </strong>
       </div>
 
       {quote && (
@@ -1042,13 +1098,21 @@ export function LiveSwapPanel() {
           <div>
             <span>Estimated receive</span>
             <strong>
-              {formatTokenAmount(quote.route.toAmount, WORLD_APE.decimals)} APE
+              {formatTokenAmount(
+                quote.route.toAmount,
+                destinationToken.decimals,
+              )}{" "}
+              {destinationToken.symbol}
             </strong>
           </div>
           <div>
             <span>Minimum received</span>
             <strong>
-              {formatTokenAmount(quote.route.toAmountMin, WORLD_APE.decimals)} APE
+              {formatTokenAmount(
+                quote.route.toAmountMin,
+                destinationToken.decimals,
+              )}{" "}
+              {destinationToken.symbol}
             </strong>
           </div>
           <div>
@@ -1132,7 +1196,12 @@ export function LiveSwapPanel() {
                     <strong>
                       {record.fromAmount} {record.fromToken}
                       <span aria-hidden="true"> → </span>
-                      {record.minimumReceived} APE
+                      {record.minimumReceived}{" "}
+                      {record.toToken ?? WORLD_APE.symbol}
+                      <span>
+                        {" "}
+                        on {record.toChainName ?? worldChain.name}
+                      </span>
                     </strong>
                     <span>
                       {record.fromChainName} ·{" "}
@@ -1189,6 +1258,8 @@ export function LiveSwapPanel() {
       </section>
 
       <p className="live-swap-disclaimer">
+        {direction === "sell" &&
+          "APE is sent from World Chain; USDC is delivered to the same wallet address on Base. "}
         Routes are provided by LI.FI and can change. You may need to approve the
         source token and pay gas on the selected network. Review the token,
         minimum output, fees, and every wallet prompt before confirming.

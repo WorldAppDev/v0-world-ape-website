@@ -73,7 +73,7 @@ export default function Home() {
             World Ape is here for the curious, the builders, and everyone
             exploring what comes next on World Chain. Connect a wallet to see
             your token balances, or swap WLD and USDC for $APE from World Chain,
-            Ethereum, or Base.
+            Ethereum, or Base. You can also swap $APE back to USDC on Base.
           </p>
           <div className="about-note">
             <div>

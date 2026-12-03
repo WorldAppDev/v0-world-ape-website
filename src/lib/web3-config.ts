@@ -58,3 +58,6 @@ export const BASE_USDC = {
   symbol: "USDC",
   decimals: 6,
 } as const;
+
+export const UNISWAP_APE_SWAP_URL =
+  "https://app.uniswap.org/swap?chain=worldchain&inputCurrency=0x2cFc85d8E48F8EAB294be644d9E25C3030863003&outputCurrency=0x13e20981D9bd3dC45e99802f06488C5AD7c28360&theme=dark";
