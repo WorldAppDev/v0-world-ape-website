@@ -4,9 +4,9 @@ import "./globals.css";
 import { Web3Provider } from "@/components/web3-provider";
 
 export const metadata: Metadata = {
-  title: "World Ape | Explore World Chain",
+  title: "World Ape | Your next great escape",
   description:
-    "Explore World Ape on World Chain, connect a wallet, and swap WLD or USDC for APE.",
+    "Meet World Ape, a community-led token on World Chain. Explore the community, view token details, and swap with your connected wallet.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

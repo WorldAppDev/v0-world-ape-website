@@ -14,6 +14,7 @@
     "@lifi/widget": "^4.11.0",
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@tanstack/react-query": "^5.108.4",
+    "@worldcoin/idkit": "^4.6.0",
     "@x402/core": "^2.32.0",
     "@x402/evm": "^2.32.0",
     "@x402/extensions": "^2.32.0",

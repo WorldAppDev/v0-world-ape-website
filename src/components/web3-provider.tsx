@@ -22,6 +22,17 @@ import {
 const walletConnectProjectId =
   process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
+const worldAppWallet = (options: { projectId: string }) => {
+  const wallet = walletConnectWallet({ projectId: options.projectId });
+
+  return {
+    ...wallet,
+    id: "world-app",
+    name: "World App via WalletConnect",
+    shortName: "World App",
+  };
+};
+
 const connectors = connectorsForWallets(
   [
     {
@@ -31,7 +42,7 @@ const connectors = connectorsForWallets(
         rabbyWallet,
         coinbaseWallet,
         ...(walletConnectProjectId
-          ? [walletConnectWallet]
+          ? [worldAppWallet]
           : []),
       ],
     },

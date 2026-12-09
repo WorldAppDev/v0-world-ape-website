@@ -10,7 +10,9 @@ copy .env.example .env.local
 npm run dev
 ```
 
-The connect dialog offers MetaMask, Rabby, and Coinbase Wallet directly. To enable WalletConnect QR/mobile connections, create a free WalletConnect project and set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `.env.local` and your deployment environment.
+The connect dialog offers MetaMask, Rabby, and Coinbase Wallet directly. To enable the World App QR connection, create a free WalletConnect project and set `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `.env.local` and your deployment environment. The connector is labeled **World App via WalletConnect**; users scan its QR code with World App.
+
+World ID verification is a separate, optional proof-of-human flow. The public App ID and RP ID are configured in `src/lib/world-id.ts`; set `WORLD_ID_SIGNING_KEY` as a secret for the Cloudflare Pages Functions runtime. You can override the public RP ID with `WORLD_ID_RP_ID` if needed. Verification requires a connected wallet, and the proof is bound to that wallet address. The signing key must never be exposed as a `NEXT_PUBLIC_*` value or committed.
 
 ## Deploy on Cloudflare Pages
 
@@ -22,10 +24,11 @@ and use these settings:
 - Build output directory: `out`
 
 The export is a static site: deploy or serve the `out` directory rather than
-using `next start`. Configure the optional WalletConnect project ID in Pages
-environment variables before building. Use the Pages project's **Custom
-domains** settings to connect `worldape.fun` after the first deployment.
-This static hosting does not provide a backend for future scheduled posting.
+using `next start`. Configure the optional WalletConnect project ID as a Pages
+build variable and the World ID signing key as a Pages Function secret. The
+`functions/` directory provides the two World ID API endpoints.
+Use the Pages project's **Custom domains** settings to connect `worldape.fun`
+after the first deployment.
 
 ## Important notes
 
@@ -33,7 +36,7 @@ This static hosting does not provide a backend for future scheduled posting.
 - Live routes use the LI.FI SDK and execute through the connected wallet. Buy routes support WLD/USDC on World Chain and USDC on Ethereum or Base to World Chain APE. A reverse route sells World Chain APE to USDC on Base at the same wallet address. Routes depend on current liquidity and provider availability.
 - The external Uniswap fallback is shown only for its configured WLD-to-APE route on World Chain; other source selections use the LI.FI swap flow.
 - Wallets remain in the user's control. Never enter a seed phrase or private key into this website. Review all token addresses, quotes, fees, approvals, and wallet prompts before signing.
-- The site has no custom backend or database.
+- World ID verification is validated by World through a Cloudflare Pages Function. Its confirmation lasts only for the current page session and is not stored or used to gate swaps. The site has no database.
 
 ## Checks
 
