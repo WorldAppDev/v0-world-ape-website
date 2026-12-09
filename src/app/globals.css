@@ -136,7 +136,7 @@ main::before {
   flex-shrink: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
-  background: #050507 url("/world-ape-thumbs-up.png") 54% 18% / 200% auto no-repeat;
+  background: #050507 url("/world-ape-moon-orb.png") 50% 24% / 220% auto no-repeat;
   box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
 }
 
@@ -435,13 +435,18 @@ main::before {
   font-size: 13px;
 }
 
+.hero-media {
+  display: grid;
+  gap: 12px;
+}
+
 .hero-art {
   position: relative;
-  min-height: 500px;
+  min-height: 460px;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 32px;
-  background: #07070a;
+  background: #050507;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.04) inset,
     0 32px 90px rgba(0, 0, 0, 0.72),
@@ -451,9 +456,7 @@ main::before {
 .hero-art::after {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 72% 45%, transparent 32%, rgba(5, 5, 7, 0.55) 100%),
-    linear-gradient(0deg, rgba(5, 5, 7, 0.65), transparent 44%);
+  background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(5, 5, 7, 0.45) 100%);
   content: "";
   pointer-events: none;
 }
@@ -461,6 +464,32 @@ main::before {
 .hero-image {
   object-fit: contain;
   object-position: center center;
+}
+
+.hero-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.hero-meta-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-meta-bar b {
+  color: var(--accent);
 }
 
 .orbit-tag {
@@ -681,26 +710,47 @@ main::before {
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(14, 14, 19, 0.94));
 }
 
-.adventure-card-ape h3,
-.adventure-card-ape p {
-  max-width: 62%;
+.adventure-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adventure-card-head .adventure-icon {
+  position: static;
+}
+
+.adventure-ape-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.adventure-ape-layout h3 {
+  margin-top: 0;
 }
 
 .adventure-art {
-  position: absolute;
-  right: 14px;
-  bottom: 18px;
-  width: 120px;
-  height: 120px;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
   overflow: hidden;
   border: 2px solid var(--line-strong);
   border-radius: 50%;
+  background: #050507;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
 }
 
 .adventure-art img {
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 14%;
+  transform: scale(1.2);
 }
 
 .adventure-number {
@@ -1211,8 +1261,8 @@ main::before {
 
 .community-orbit img {
   object-fit: cover;
-  object-position: center 18%;
-  transform: scale(1.25);
+  object-position: center 14%;
+  transform: scale(1.2);
 }
 
 .site-footer {
@@ -1434,19 +1484,6 @@ main::before {
 }
 
 @media (max-width: 680px) {
-  .top-ribbon {
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    padding: 8px 12px;
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-align: center;
-  }
-
-  .top-ribbon a {
-    white-space: nowrap;
-  }
-
   .section-shell {
     width: min(1140px, calc(100% - 32px));
   }
@@ -1460,11 +1497,11 @@ main::before {
   }
 
   .header-actions {
-    width: 100%;
+    flex: 1 1 auto;
     flex-wrap: wrap;
-    justify-content: flex-start;
+    justify-content: flex-end;
     gap: 8px;
-    margin-left: 0;
+    margin-left: auto;
   }
 
   .wallet-control {
@@ -1473,6 +1510,7 @@ main::before {
 
   .wallet-connected {
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 8px;
   }
 
@@ -1492,48 +1530,24 @@ main::before {
     display: flex;
     flex-wrap: wrap;
     width: 100%;
+    justify-content: flex-end;
   }
 
   .hero {
-    padding-top: 28px;
+    padding-top: 20px;
     padding-bottom: 36px;
   }
 
   .hero-art {
-    min-height: 340px;
+    min-height: 320px;
     border-radius: 24px;
   }
 
-  .hero-image {
-    object-position: center 65%;
-  }
-
-  .orbit-tag {
-    padding: 6px 10px;
+  .hero-meta-bar {
+    justify-content: center;
+    padding: 10px 14px;
     font-size: 9px;
     letter-spacing: 0.1em;
-  }
-
-  .tag-chain {
-    top: 12px;
-    left: 12px;
-    right: auto;
-  }
-
-  .tag-ape {
-    bottom: 12px;
-    left: 12px;
-  }
-
-  .hero-sticker {
-    right: 12px;
-    bottom: 12px;
-    width: 68px;
-    height: 68px;
-  }
-
-  .hero-sticker strong {
-    font-size: 11px;
   }
 
   .about-section {

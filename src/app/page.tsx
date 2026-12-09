@@ -6,18 +6,13 @@ import { WORLD_APE, WORLD_WLD } from "@/lib/web3-config";
 export default function Home() {
   return (
     <main>
-      <div className="top-ribbon">
-        <span className="ribbon-dot" />
-        THE WORLD APE ADVENTURE STARTS HERE
-        <a href="#token">Meet the token <span aria-hidden="true">↗</span></a>
-      </div>
       <header className="site-header">
         <a className="brand" href="#home" aria-label="World Ape home">
           <span className="brand-icon" aria-hidden="true" />
           <span>WORLD<span className="brand-accent">APE</span></span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="#about">Explore</a>
+          <a href="#about">Mission</a>
           <a href="#token">Token</a>
           <a href="#buy-ape">Swap</a>
           <a href="#community">Community</a>
@@ -30,101 +25,100 @@ export default function Home() {
       <section className="hero section-shell" id="home">
         <div className="hero-copy">
           <div className="hero-kicker">
-            <span className="status-pulse" /> A LITTLE WILD. A LOT OF WORLD.
+            <span className="status-pulse" /> MOON TO MARS · WORLD CHAIN 480
           </div>
           <h1>
-            Your next
+            World Ape.
             <br />
-            <span>great escape.</span>
+            <span>Moon to Mars.</span>
           </h1>
           <p className="hero-lede">
-            Meet World Ape: a community-led token made for curious minds,
-            bold builders, and explorers of World Chain.
+            A community-led token on World Chain built for builders,
+            explorers, and the next frontier.
           </p>
           <div className="hero-actions">
             <a className="button button-gold" href="#buy-ape">
-              Explore $APE <span aria-hidden="true">↗</span>
+              Swap $APE <span aria-hidden="true">↗</span>
             </a>
-            <a className="button button-outline" href="#about">
-              Get to know us
+            <a className="button button-outline" href="#token">
+              Token details
             </a>
           </div>
           <div className="hero-proof">
             <span className="proof-star" aria-hidden="true">✳</span>
-            <span>Built for the curious. Powered by community.</span>
+            <span>Built on World Chain · Self-custody swaps</span>
           </div>
         </div>
 
-        <div className="hero-art">
-          <Image
-            src="/world-ape-moon-orb.png"
-            alt="World Ape astronaut mascot wearing a white helmet and black goggles holding a glowing moon orb"
-            fill
-            priority
-            sizes="(max-width: 680px) 100vw, 50vw"
-            className="hero-image"
-          />
-          <span className="orbit-tag tag-chain"><span className="mini-orbit" /> WORLD CHAIN <b>480</b></span>
-          <span className="orbit-tag tag-ape">TOKEN <b>$APE</b></span>
-          <div className="hero-sticker">
-            <span>MISSION</span>
-            <strong>MOON TO<br />MARS</strong>
+        <div className="hero-media">
+          <div className="hero-art">
+            <Image
+              src="/world-ape-moon-orb.png"
+              alt="World Ape astronaut mascot wearing a white helmet and black goggles holding a glowing moon orb"
+              fill
+              priority
+              sizes="(max-width: 680px) 100vw, 50vw"
+              className="hero-image"
+            />
+          </div>
+          <div className="hero-meta-bar" aria-label="Token highlights">
+            <span><span className="mini-orbit" /> WORLD CHAIN <b>480</b></span>
+            <span>TOKEN <b>$APE</b></span>
+            <span>MISSION <b>MOON TO MARS</b></span>
           </div>
         </div>
       </section>
 
-      <div className="ticker" aria-label="World Ape highlights">
-        <div className="ticker-track">
-          <span>COMMUNITY FIRST</span><b>✳</b><span>WORLD CHAIN NATIVE</span><b>✳</b>
-          <span>STAY CURIOUS</span><b>✳</b><span>GO A LITTLE WILD</span><b>✳</b>
-          <span>COMMUNITY FIRST</span><b>✳</b><span>WORLD CHAIN NATIVE</span><b>✳</b>
-        </div>
-      </div>
-
       <section className="about-section section-shell" id="about">
         <div className="section-heading section-heading-left">
-          <p className="eyebrow">WELCOME TO THE JUNGLE</p>
-          <h2>Not just a token.<br /><span>A whole mood.</span></h2>
+          <p className="eyebrow">MISSION BRIEFING</p>
+          <h2>Built for the<br /><span>next frontier.</span></h2>
         </div>
         <div className="about-grid">
           <p className="about-copy">
-            World Ape is a community project for people who like their crypto
-            with a little more color. Come for the ape, stay for the builders,
-            the explorers, and the next big idea on World Chain.
+            World Ape is a community project on World Chain. Connect your
+            wallet, verify every route, and trade $APE across World Chain,
+            Ethereum, and Base on your own terms.
           </p>
           <div className="about-note">
             <span className="note-mark" aria-hidden="true">!</span>
             <div>
-              <strong>Curiosity, with care.</strong>
+              <strong>Your keys, your verification.</strong>
               <p>Always check the network, token address, quote, and wallet prompts before you approve a transaction.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="adventure-section section-shell" aria-label="The World Ape way">
+      <section className="adventure-section section-shell" aria-label="The World Ape mission">
         <article className="adventure-card adventure-card-jungle">
-          <span className="adventure-number">01 / EXPLORE</span>
+          <span className="adventure-number">01 / WORLD CHAIN</span>
           <span className="adventure-icon" aria-hidden="true">↗</span>
-          <h3>A new world<br />to wander.</h3>
-          <p>World Chain is home base. The community is the adventure.</p>
+          <h3>Home base<br />on Chain 480.</h3>
+          <p>World Chain is home base. The community drives the mission forward.</p>
         </article>
         <article className="adventure-card adventure-card-ape">
-          <span className="adventure-number">02 / MISSION MARS</span>
-          <span className="adventure-icon" aria-hidden="true">✳</span>
-          <div className="adventure-art">
-            <Image
-              src="/world-ape-mars-flag.png"
-              alt="World Ape astronaut mascot striding forward with the mission flag"
-              fill
-              sizes="140px"
-            />
+          <div className="adventure-card-head">
+            <span className="adventure-number">02 / MISSION MARS</span>
+            <span className="adventure-icon" aria-hidden="true">✳</span>
           </div>
-          <h3>Moon to Mars.<br />Zero limits.</h3>
-          <p>One community token for curious people building what comes next.</p>
+          <div className="adventure-ape-layout">
+            <div>
+              <h3>Moon to Mars.<br />Zero limits.</h3>
+              <p>One community token for curious people building what comes next.</p>
+            </div>
+            <div className="adventure-art">
+              <Image
+                src="/world-ape-mars-flag.png"
+                alt="World Ape astronaut mascot striding forward with the mission flag"
+                fill
+                sizes="120px"
+              />
+            </div>
+          </div>
         </article>
         <article className="adventure-card adventure-card-safe">
-          <span className="adventure-number">03 / YOUR WALLET</span>
+          <span className="adventure-number">03 / SELF-CUSTODY</span>
           <span className="adventure-icon" aria-hidden="true">◇</span>
           <h3>Your keys.<br />Your call.</h3>
           <p>You stay in control. Review every route, fee, and signature.</p>
@@ -177,7 +171,7 @@ export default function Home() {
       <section className="community-section section-shell" id="community">
         <div className="community-card">
           <div className="community-orbit" aria-hidden="true">
-            <Image src="/world-ape-thumbs-up.png" alt="" fill sizes="100px" />
+            <Image src="/world-ape-mars-flag.png" alt="" fill sizes="100px" />
           </div>
           <div>
             <p className="eyebrow">THE ADVENTURE IS BETTER TOGETHER</p>
