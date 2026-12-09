@@ -23,7 +23,7 @@ function BrowserHome() {
       </div>
       <header className="site-header">
         <a className="brand" href="#home" aria-label="World Ape home">
-          <span className="brand-icon" aria-hidden="true">W</span>
+          <span className="brand-icon" aria-hidden="true" />
           <span>WORLD<span className="brand-accent">APE</span></span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
@@ -68,18 +68,18 @@ function BrowserHome() {
 
         <div className="hero-art">
           <Image
-            src="/world-ape-jungle-hero.webp"
-            alt="World Ape astronaut exploring a bright tropical world with waterfalls and friendly creatures"
+            src="/world-ape-moon-orb.png"
+            alt="World Ape astronaut mascot wearing a white helmet and black goggles holding a glowing moon orb"
             fill
             priority
             sizes="(max-width: 680px) 100vw, 50vw"
             className="hero-image"
           />
           <span className="orbit-tag tag-chain"><span className="mini-orbit" /> WORLD CHAIN <b>480</b></span>
-          <span className="orbit-tag tag-ape">OFFICIAL TOKEN <b>$APE</b></span>
+          <span className="orbit-tag tag-ape">TOKEN <b>$APE</b></span>
           <div className="hero-sticker">
-            <span>GO</span>
-            <strong>BE<br />WILD</strong>
+            <span>MISSION</span>
+            <strong>MOON TO<br />MARS</strong>
           </div>
         </div>
       </section>
@@ -121,17 +121,17 @@ function BrowserHome() {
           <p>World Chain is home base. The community is the adventure.</p>
         </article>
         <article className="adventure-card adventure-card-ape">
-          <span className="adventure-number">02 / MEET APE</span>
+          <span className="adventure-number">02 / MISSION MARS</span>
           <span className="adventure-icon" aria-hidden="true">✳</span>
           <div className="adventure-art">
             <Image
-              src="/world-ape-jungle-portrait.webp"
-              alt="A friendly World Ape explorer peeking through jungle leaves"
+              src="/world-ape-mars-flag.png"
+              alt="World Ape astronaut mascot striding forward with the mission flag"
               fill
               sizes="140px"
             />
           </div>
-          <h3>Small ape.<br />Big spirit.</h3>
+          <h3>Moon to Mars.<br />Zero limits.</h3>
           <p>One community token for curious people building what comes next.</p>
         </article>
         <article className="adventure-card adventure-card-safe">
@@ -188,7 +188,7 @@ function BrowserHome() {
       <section className="community-section section-shell" id="community">
         <div className="community-card">
           <div className="community-orbit" aria-hidden="true">
-            <Image src="/world-ape-jungle-portrait.webp" alt="" fill sizes="100px" />
+            <Image src="/world-ape-thumbs-up.png" alt="" fill sizes="100px" />
           </div>
           <div>
             <p className="eyebrow">THE ADVENTURE IS BETTER TOGETHER</p>

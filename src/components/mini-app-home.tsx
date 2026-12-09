@@ -29,13 +29,15 @@ export function MiniAppHome() {
   return (
     <main className="mini-app-page">
       <header className="mini-app-header">
-        <Image
-          src="/world-ape-jungle-portrait.webp"
-          alt="World Ape explorer"
-          width={64}
-          height={64}
-          priority
-        />
+        <div className="mini-app-avatar">
+          <Image
+            src="/world-ape-thumbs-up.png"
+            alt="World Ape astronaut mascot"
+            fill
+            sizes="64px"
+            priority
+          />
+        </div>
         <div>
           <p className="mini-app-eyebrow">APE CLUB</p>
           <h1>Meet World Ape</h1>

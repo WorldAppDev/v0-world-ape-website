@@ -38,8 +38,8 @@ const worldAppWallet = () => ({
   id: "world-app-minikit",
   name: "World App",
   shortName: "World App",
-  iconUrl: "/world-ape-jungle-portrait.webp",
-  iconBackground: "#ffffff",
+  iconUrl: "/world-ape-thumbs-up.png",
+  iconBackground: "#050507",
   installed: true,
   hidden: () => !isInWorldApp(),
   createConnector: () =>
@@ -115,9 +115,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
           <RainbowKitProvider
             initialChain={worldChain}
             theme={darkTheme({
-              accentColor: "#f4c95d",
-              accentColorForeground: "#07111d",
-              borderRadius: "medium",
+              accentColor: "#ffffff",
+              accentColorForeground: "#050507",
+              borderRadius: "large",
               fontStack: "system",
               overlayBlur: "small",
             })}
