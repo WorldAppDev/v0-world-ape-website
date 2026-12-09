@@ -17,9 +17,10 @@ import {
   type RouteExtended,
 } from "@lifi/sdk";
 import { EthereumProvider } from "@lifi/sdk-provider-ethereum";
-import { formatUnits, parseUnits } from "viem";
+import { erc20Abi, formatUnits, parseUnits } from "viem";
 import {
   useAccount,
+  useReadContract,
   useSwitchChain,
   useWatchAsset,
   useWalletClient,
@@ -695,6 +696,47 @@ export function LiveSwapPanel() {
     [walletClient],
   );
   const walletOnSourceChain = chainId === effectiveSourceChainId;
+  const sourceBalance = useReadContract({
+    address: sourceToken.address,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    chainId: effectiveSourceChainId,
+    query: {
+      enabled: Boolean(address),
+      refetchOnWindowFocus: true,
+    },
+  });
+  const refetchSourceBalance = sourceBalance.refetch;
+
+  useEffect(() => {
+    const refresh = () => {
+      void refetchSourceBalance();
+    };
+    window.addEventListener("worldape:swap-complete", refresh);
+    return () => {
+      window.removeEventListener("worldape:swap-complete", refresh);
+    };
+  }, [refetchSourceBalance]);
+
+  const formattedSourceBalance =
+    sourceBalance.data === undefined
+      ? null
+      : Number(
+          formatUnits(sourceBalance.data, sourceToken.decimals),
+        ).toLocaleString(undefined, {
+          maximumFractionDigits: 4,
+        });
+
+  function applyMaxAmount() {
+    if (sourceBalance.data === undefined) {
+      return;
+    }
+    setAmount(formatUnits(sourceBalance.data, sourceToken.decimals));
+    setQuote(null);
+    setError("");
+    setMessage("");
+  }
 
   function makeRequest(): SwapRequest {
     if (!address) {
@@ -1105,7 +1147,29 @@ export function LiveSwapPanel() {
         </label>
 
         <label className="live-swap-field">
-          <span>Amount</span>
+          <span className="live-swap-label-row">
+            <span>Amount</span>
+            {address && (
+              <span className="live-swap-balance">
+                {sourceBalance.isLoading
+                  ? "Balance: …"
+                  : formattedSourceBalance !== null
+                    ? `Bal: ${formattedSourceBalance} ${sourceToken.symbol}`
+                    : ""}
+                {sourceBalance.data !== undefined &&
+                  sourceBalance.data > BigInt(0) && (
+                    <button
+                      className="live-swap-max"
+                      type="button"
+                      onClick={applyMaxAmount}
+                      disabled={isBusy}
+                    >
+                      Max
+                    </button>
+                  )}
+              </span>
+            )}
+          </span>
           <input
             className="live-swap-control"
             type="text"
