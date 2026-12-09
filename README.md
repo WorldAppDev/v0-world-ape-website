@@ -14,6 +14,12 @@ The connect dialog offers MetaMask, Rabby, and Coinbase Wallet directly. To enab
 
 World ID verification is a separate, optional proof-of-human flow. The public App ID and RP ID are configured in `src/lib/world-id.ts`; set `WORLD_ID_SIGNING_KEY` as a secret for the Cloudflare Pages Functions runtime. You can override the public RP ID with `WORLD_ID_RP_ID` if needed. Verification requires a connected wallet, and the proof is bound to that wallet address. The signing key must never be exposed as a `NEXT_PUBLIC_*` value or committed.
 
+## World App Mini App
+
+The Developer Portal screenshots use the same App ID for World ID and the Mini App. MiniKit uses that ID by default; set `NEXT_PUBLIC_MINI_APP_ID` only if you later create a separate Mini App registration. Inside World App, the site shows a compact token-information view and adds the native World App wallet connector. The full multichain swap flow remains available in a regular browser and is intentionally not shown inside the Mini App.
+
+Test the Mini App from the Developer Portal preview before submitting it for review. World ID verification still requires the Cloudflare Pages Functions deployment and its `WORLD_ID_SIGNING_KEY` secret.
+
 ## Deploy on Cloudflare Pages
 
 Import the GitHub repository into Cloudflare Pages, select the `main` branch,

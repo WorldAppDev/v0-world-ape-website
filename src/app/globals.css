@@ -2521,3 +2521,162 @@ body {
     font-size: 12px;
   }
 }
+
+.mini-app-page {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  width: min(620px, 100%);
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 24px 18px;
+}
+
+.mini-app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 4px 12px;
+}
+
+.mini-app-header img {
+  flex: 0 0 auto;
+  border: 2px solid rgba(19, 139, 120, 0.18);
+  border-radius: 20px;
+  object-fit: cover;
+}
+
+.mini-app-header h1,
+.mini-app-verify-card h2 {
+  margin: 3px 0 5px;
+  font-size: clamp(22px, 6vw, 29px);
+  letter-spacing: -0.04em;
+}
+
+.mini-app-header p:last-child,
+.mini-app-verify-card > p:not(.mini-app-eyebrow) {
+  margin: 0;
+  color: #62776d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.mini-app-eyebrow {
+  margin: 0;
+  color: #138b78;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.mini-app-token-card,
+.mini-app-verify-card {
+  padding: 22px;
+  border: 1px solid rgba(31, 83, 67, 0.14);
+  border-radius: 22px;
+  background: rgba(255, 253, 246, 0.92);
+  box-shadow: 0 14px 36px rgba(28, 75, 58, 0.07);
+}
+
+.mini-app-token-card h2 {
+  margin: 4px 0 18px;
+  color: #f27645;
+  font-size: 36px;
+  letter-spacing: -0.05em;
+}
+
+.mini-app-token-detail {
+  display: grid;
+  gap: 6px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(31, 83, 67, 0.1);
+}
+
+.mini-app-token-detail > span {
+  color: #62776d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mini-app-token-detail strong {
+  font-size: 14px;
+}
+
+.mini-app-contract code {
+  overflow-wrap: anywhere;
+  color: #183a32;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mini-app-contract .button {
+  justify-self: start;
+  min-height: 38px;
+  margin-top: 4px;
+  color: #245247;
+}
+
+.mini-app-copy-error {
+  color: #b83c30;
+  font-size: 12px;
+}
+
+.mini-app-explorer-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  color: #138b78;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.mini-app-verify-card h2 {
+  margin-bottom: 8px;
+}
+
+.mini-app-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.mini-app-actions .wallet-connected {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.mini-app-actions .wallet-account {
+  justify-content: space-between;
+}
+
+.mini-app-actions .wallet-balances {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.mini-app-actions .world-id-control {
+  display: grid;
+  gap: 8px;
+}
+
+.mini-app-actions .world-id-button {
+  width: 100%;
+}
+
+.mini-app-actions .world-id-setup-hint,
+.mini-app-actions .world-id-message {
+  position: static;
+  width: auto;
+}
+
+.mini-app-swap-note {
+  margin: 0;
+  padding: 4px 6px 12px;
+  color: #62776d;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: center;
+}
