@@ -1,19 +1,10 @@
 import Image from "next/image";
-import { MiniAppExperience } from "@/components/mini-app-experience";
 import { SwapSection } from "@/components/swap-section";
 import { WalletButton } from "@/components/wallet-button";
 import { WorldIdVerifyButton } from "@/components/world-id-verify-button";
 import { WORLD_APE, WORLD_WLD } from "@/lib/web3-config";
 
 export default function Home() {
-  return (
-    <MiniAppExperience>
-      <BrowserHome />
-    </MiniAppExperience>
-  );
-}
-
-function BrowserHome() {
   return (
     <main>
       <div className="top-ribbon">
