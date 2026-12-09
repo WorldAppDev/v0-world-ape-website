@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { SwapSection } from "@/components/swap-section";
 import { WalletButton } from "@/components/wallet-button";
-import { WorldIdVerifyButton } from "@/components/world-id-verify-button";
 import { WORLD_APE, WORLD_WLD } from "@/lib/web3-config";
 
 export default function Home() {
@@ -24,7 +23,6 @@ export default function Home() {
           <a href="#community">Community</a>
         </nav>
         <div className="header-actions">
-          <WorldIdVerifyButton />
           <WalletButton />
         </div>
       </header>
