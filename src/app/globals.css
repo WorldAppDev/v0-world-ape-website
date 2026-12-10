@@ -944,20 +944,89 @@ main::before {
 
 .live-swap-panel {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
-.live-swap-direction {
-  justify-self: start;
+.swap-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.swap-mode-tab {
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.swap-mode-tab.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.swap-selectors {
+  display: grid;
+  gap: 12px;
+}
+
+.swap-pill-group {
+  display: grid;
+  gap: 8px;
+}
+
+.swap-pill-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.swap-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-height: 38px;
   padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  cursor: pointer;
   font-size: 12px;
+  font-weight: 700;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
-.live-swap-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+.swap-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.swap-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.swap-pill.is-active .swap-pill-dot {
+  background: #16a34a;
 }
 
 .live-swap-field {

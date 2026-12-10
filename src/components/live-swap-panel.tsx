@@ -102,6 +102,10 @@ type ActivityRecord = {
   errorMessage?: string;
 };
 
+function getCurrentTimestamp() {
+  return Date.now();
+}
+
 function isSourceChainId(chainId: number): chainId is SourceChainId {
   return Object.prototype.hasOwnProperty.call(sourceChains, chainId);
 }
@@ -486,10 +490,11 @@ export function LiveSwapPanel() {
   const { watchAssetAsync } = useWatchAsset();
   const { openConnectModal } = useConnectModal();
   const [direction, setDirection] = useState<Direction>("buy");
-  const [sourceChainId, setSourceChainId] = useState<SourceChainId>(480);
-  const [sourceTokenAddress, setSourceTokenAddress] = useState<string>(
-    WORLD_WLD.address,
-  );
+  const [manualSelection, setManualSelection] = useState<{
+    forWalletChainId: number | undefined;
+    chainId: SourceChainId;
+    tokenAddress: string;
+  } | null>(null);
   const [amount, setAmount] = useState("");
   const [quote, setQuote] = useState<SavedQuote | null>(null);
   const [action, setAction] = useState<Action>(null);
@@ -663,15 +668,25 @@ export function LiveSwapPanel() {
     }
   }
 
+  const activeBuyChainId: SourceChainId =
+    manualSelection && manualSelection.forWalletChainId === chainId
+      ? manualSelection.chainId
+      : chainId !== undefined && isSourceChainId(chainId)
+        ? chainId
+        : 480;
+  const activeBuyTokenAddress =
+    manualSelection && manualSelection.forWalletChainId === chainId
+      ? manualSelection.tokenAddress
+      : sourceChains[activeBuyChainId].tokens[0].address;
   const effectiveSourceChainId: SourceChainId =
-    direction === "sell" ? 480 : sourceChainId;
+    direction === "sell" ? 480 : activeBuyChainId;
   const sourceChain = sourceChains[effectiveSourceChainId];
   const sourceToken =
     direction === "sell"
       ? WORLD_APE
       : sourceChain.tokens.find(
           (token) =>
-            token.address.toLowerCase() === sourceTokenAddress.toLowerCase(),
+            token.address.toLowerCase() === activeBuyTokenAddress.toLowerCase(),
         ) ?? sourceChain.tokens[0];
   const destinationChainId = direction === "sell" ? 8453 : worldChain.id;
   const destinationChainName = direction === "sell" ? "Base" : "World Chain";
@@ -783,7 +798,7 @@ export function LiveSwapPanel() {
       const request = makeRequest();
       const response = await getRoutes(client, request);
       const route = validateRoute(response.routes[0], request);
-      setQuote({ route, request, createdAt: Date.now() });
+      setQuote({ route, request, createdAt: getCurrentTimestamp() });
       setMessage(
         `Quote ready. Review the estimated and minimum ${destinationToken.symbol}, route, and fees. Your wallet may show separate approval or network charges. Nothing is sent until you confirm.`,
       );
@@ -895,7 +910,7 @@ export function LiveSwapPanel() {
       setError("Your wallet changed. Request a new quote for this wallet and network.");
       return;
     }
-    if (Date.now() - quote.createdAt > 60_000) {
+    if (getCurrentTimestamp() - quote.createdAt > 60_000) {
       setQuote(null);
       setError("This quote is over one minute old. Request a fresh quote.");
       return;
@@ -907,12 +922,16 @@ export function LiveSwapPanel() {
       const response = await getRoutes(client, quote.request);
       const freshRoute = validateRoute(response.routes[0], quote.request);
       if (BigInt(freshRoute.toAmountMin) < BigInt(quote.route.toAmountMin)) {
-        setQuote({ ...quote, route: freshRoute, createdAt: Date.now() });
+        setQuote({
+          ...quote,
+          route: freshRoute,
+          createdAt: getCurrentTimestamp(),
+        });
         setError("The minimum output changed. Review the updated quote before swapping.");
         return;
       }
 
-      const startedAt = Date.now();
+      const startedAt = getCurrentTimestamp();
       activeActivity = makeActivityRecord(
         freshRoute,
         address,
@@ -1038,8 +1057,11 @@ export function LiveSwapPanel() {
       return;
     }
 
-    setSourceChainId(nextChainId);
-    setSourceTokenAddress(sourceChains[nextChainId].tokens[0].address);
+    setManualSelection({
+      forWalletChainId: chainId,
+      chainId: nextChainId,
+      tokenAddress: sourceChains[nextChainId].tokens[0].address,
+    });
     setQuote(null);
     setError("");
     setMessage("");
@@ -1052,7 +1074,11 @@ export function LiveSwapPanel() {
       return;
     }
 
-    setSourceTokenAddress(nextToken.address);
+    setManualSelection({
+      forWalletChainId: chainId,
+      chainId: activeBuyChainId,
+      tokenAddress: nextToken.address,
+    });
     setQuote(null);
     setError("");
     setMessage("");
@@ -1065,8 +1091,14 @@ export function LiveSwapPanel() {
     setMessage("");
   }
 
-  function toggleDirection() {
-    setDirection((current) => (current === "buy" ? "sell" : "buy"));
+  function setSwapDirection(nextDirection: Direction) {
+    if (nextDirection === direction) {
+      return;
+    }
+    setDirection(nextDirection);
+    if (nextDirection === "buy") {
+      setManualSelection(null);
+    }
     setAmount("");
     setQuote(null);
     setShowAddApeButton(false);
@@ -1098,90 +1130,118 @@ export function LiveSwapPanel() {
 
   return (
     <div className="live-swap-panel">
-      <button
-        className="button button-outline live-swap-direction"
-        type="button"
-        onClick={toggleDirection}
-        disabled={isBusy}
-      >
-        {direction === "buy"
-          ? "Have APE? Swap back to Base USDC"
-          : "Buy APE instead"}
-      </button>
-
-      <div className="live-swap-fields">
-        <label className="live-swap-field">
-          <span>From network</span>
-          <select
-            className="live-swap-control"
-            value={effectiveSourceChainId}
-            onChange={(event) => handleSourceChainChange(event.currentTarget.value)}
-            disabled={isBusy || direction === "sell"}
-          >
-            {Object.entries(sourceChains).map(([id, chain]) => (
-              (direction === "buy" || Number(id) === worldChain.id) && (
-                <option key={id} value={id}>
-                  {chain.name}
-                </option>
-              )
-            ))}
-          </select>
-        </label>
-
-        <label className="live-swap-field">
-          <span>Pay with</span>
-          <select
-            className="live-swap-control"
-            value={sourceToken.address}
-            onChange={(event) => handleSourceTokenChange(event.currentTarget.value)}
-            disabled={isBusy || direction === "sell"}
-          >
-            {(direction === "sell" ? [WORLD_APE] : sourceChain.tokens).map(
-              (token) => (
-                <option key={token.address} value={token.address}>
-                  {token.symbol}
-                </option>
-              ),
-            )}
-          </select>
-        </label>
-
-        <label className="live-swap-field">
-          <span className="live-swap-label-row">
-            <span>Amount</span>
-            {address && (
-              <span className="live-swap-balance">
-                {sourceBalance.isLoading
-                  ? "Balance: …"
-                  : formattedSourceBalance !== null
-                    ? `Bal: ${formattedSourceBalance} ${sourceToken.symbol}`
-                    : ""}
-                {sourceBalance.data !== undefined &&
-                  sourceBalance.data > BigInt(0) && (
-                    <button
-                      className="live-swap-max"
-                      type="button"
-                      onClick={applyMaxAmount}
-                      disabled={isBusy}
-                    >
-                      Max
-                    </button>
-                  )}
-              </span>
-            )}
-          </span>
-          <input
-            className="live-swap-control"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0.00"
-            value={amount}
-            onChange={(event) => handleAmountChange(event.currentTarget.value)}
-            disabled={isBusy}
-          />
-        </label>
+      <div className="swap-mode-tabs" role="tablist" aria-label="Swap mode">
+        <button
+          className={`swap-mode-tab${direction === "buy" ? " is-active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={direction === "buy"}
+          onClick={() => setSwapDirection("buy")}
+          disabled={isBusy}
+        >
+          Buy $APE
+        </button>
+        <button
+          className={`swap-mode-tab${direction === "sell" ? " is-active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={direction === "sell"}
+          onClick={() => setSwapDirection("sell")}
+          disabled={isBusy}
+        >
+          Sell $APE
+        </button>
       </div>
+
+      {direction === "buy" ? (
+        <div className="swap-selectors">
+          <div className="swap-pill-group">
+            <span className="swap-pill-label">Network</span>
+            <div className="swap-pill-row">
+              {([8453, 480, 1] as const).map((id) => {
+                const chain = sourceChains[id];
+                const isSelected = effectiveSourceChainId === id;
+                const isWalletChain = chainId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`swap-pill${isSelected ? " is-active" : ""}`}
+                    onClick={() => handleSourceChainChange(String(id))}
+                    disabled={isBusy}
+                  >
+                    {isWalletChain && <span className="swap-pill-dot" />}
+                    {chain.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="swap-pill-group">
+            <span className="swap-pill-label">Pay with</span>
+            <div className="swap-pill-row">
+              {sourceChain.tokens.map((token) => {
+                const isSelected =
+                  sourceToken.address.toLowerCase() ===
+                  token.address.toLowerCase();
+                return (
+                  <button
+                    key={token.address}
+                    type="button"
+                    className={`swap-pill${isSelected ? " is-active" : ""}`}
+                    onClick={() => handleSourceTokenChange(token.address)}
+                    disabled={isBusy}
+                  >
+                    {token.symbol}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="live-swap-destination">
+          <span>From</span>
+          <strong>APE on World Chain</strong>
+        </div>
+      )}
+
+      <label className="live-swap-field">
+        <span className="live-swap-label-row">
+          <span>Amount ({sourceToken.symbol})</span>
+          {address && (
+            <span className="live-swap-balance">
+              {sourceBalance.isLoading
+                ? "Balance: …"
+                : formattedSourceBalance !== null
+                  ? `Bal: ${formattedSourceBalance} ${sourceToken.symbol}`
+                  : ""}
+              {sourceBalance.data !== undefined &&
+                sourceBalance.data > BigInt(0) && (
+                  <button
+                    className="live-swap-max"
+                    type="button"
+                    onClick={applyMaxAmount}
+                    disabled={isBusy}
+                  >
+                    Max
+                  </button>
+                )}
+            </span>
+          )}
+        </span>
+        <input
+          className="live-swap-control"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          value={amount}
+          onChange={(event) => handleAmountChange(event.currentTarget.value)}
+          disabled={isBusy}
+        />
+      </label>
 
       <div className="live-swap-destination">
         <span>You receive</span>
